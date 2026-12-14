@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "dsub · Subscription manager",
+  "short_name": "dsub",
+  "description": "Track subscriptions, payments and upcoming renewals.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#6356e8",
+  "background_color": "#f7f8fc",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

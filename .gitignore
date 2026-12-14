@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.npm-cache/
+.reference/
+.env
+data/
+*.sqlite*
+*.db*
+.playwright/
+.qa/
+*.log

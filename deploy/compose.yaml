@@ -1,0 +1,44 @@
+# Production stack for a published dsub image behind your own HTTPS reverse proxy.
+# Copy this folder to the server, fill in .env from .env.example, then run: docker compose up -d
+name: dsub
+
+services:
+  dsub:
+    image: ${DSUB_IMAGE:-ghcr.io/darkraise/dsub}:${DSUB_VERSION:?Set DSUB_VERSION in .env, for example 1.0.0}
+    init: true
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: '3001'
+      DATABASE_PATH: /app/data/dsub.sqlite
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+    ports:
+      # The proxy on this host connects here. Keep it on loopback so clients cannot bypass the proxy.
+      - '${BIND_ADDRESS:-127.0.0.1}:${PUBLISH_PORT:-3001}:3001'
+    volumes:
+      - dsub-data:/app/data
+    # Snapshots and restores (up to 128 MiB) are staged in /tmp.
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1g
+    pids_limit: 200
+    logging:
+      driver: local
+      options:
+        max-size: 10m
+        max-file: '5'
+    # If your proxy runs in Docker, you can drop `ports:` and join its network instead:
+    # networks: [default, proxy]
+
+volumes:
+  dsub-data:
+
+# networks:
+#   proxy:
+#     external: true
+#     name: <your proxy network>

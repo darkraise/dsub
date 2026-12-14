@@ -1,0 +1,5 @@
+.reference
+.npm-cache
+.qa
+dist
+package-lock.json

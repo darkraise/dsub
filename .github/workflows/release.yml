@@ -1,0 +1,69 @@
+name: Publish release image
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  packages: write
+
+# Requires repository settings:
+#   variable DOCKERHUB_IMAGE    Docker Hub repository, for example <namespace>/dsub
+#   secret   DOCKERHUB_USERNAME Docker Hub account
+#   secret   DOCKERHUB_TOKEN    Docker Hub access token with read and write scope
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Docker Hub settings
+        env:
+          IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+          USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          [ -n "$IMAGE" ] || { echo "::error::Set the DOCKERHUB_IMAGE repository variable."; exit 1; }
+          [ -n "$USERNAME" ] && [ -n "$TOKEN" ] || { echo "::error::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets."; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/metadata-action@v5
+        id: metadata
+        with:
+          images: |
+            ghcr.io/${{ github.repository }}
+            docker.io/${{ vars.DOCKERHUB_IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=raw,value=latest,enable=${{ !github.event.release.prerelease }}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.metadata.outputs.tags }}
+          labels: ${{ steps.metadata.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

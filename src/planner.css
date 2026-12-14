@@ -1,0 +1,540 @@
+.plan-main {
+  font-variant-numeric: tabular-nums;
+  --plan-purple: var(--dsub-accent);
+}
+.plan-main .dr-card {
+  min-width: 0;
+  color: var(--text);
+}
+.plan-actions,
+.plan-between,
+.plan-legend,
+.plan-legend span,
+.plan-link,
+.plan-values {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.plan-between {
+  justify-content: space-between;
+  gap: 12px;
+}
+.plan-fields,
+.plan-private {
+  display: grid;
+  gap: 15px;
+  min-width: 0;
+}
+.plan-fields label {
+  display: block;
+  margin-bottom: 6px;
+}
+.plan-fields .plan-actions {
+  justify-content: flex-end;
+}
+.plan-private {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  gap: 10px;
+}
+.plan-private p,
+.plan-fields p {
+  font-size: 13px;
+}
+.plan-link {
+  color: var(--dsub-accent);
+  font-size: 13px;
+  font-weight: 570;
+}
+.plan-link:hover {
+  text-decoration: underline;
+}
+.plan-main .plan-summary {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+.plan-summary section {
+  min-width: 0;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.plan-highlight {
+  background:
+    radial-gradient(ellipse at top right, #938bff 0, transparent 68%),
+    linear-gradient(135deg, #5647c9, #6a55e5);
+  color: #fff;
+}
+.plan-summary h3 {
+  font-size: 14px;
+  font-weight: 540;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.plan-summary small {
+  font-size: 12px;
+}
+.plan-highlight strong {
+  font-size: clamp(20px, 10cqw, 32px);
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+.plan-meter + .plan-meter {
+  border-left: 1px solid var(--line);
+}
+.plan-meter h3,
+.plan-meter small,
+.plan-values span {
+  color: var(--dsub-muted);
+}
+.plan-values {
+  align-items: baseline;
+  gap: 1px 6px;
+  max-width: 100%;
+}
+.plan-values strong {
+  font-size: clamp(17px, 9.3cqw, 26px);
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+}
+.plan-meter .dr-progress {
+  width: 100%;
+  height: 6px;
+  background: var(--bg);
+}
+.plan-meter .dr-progress-indicator {
+  background: var(--plan-purple);
+}
+.plan-meter[data-over='true'] .dr-progress-indicator {
+  background: var(--red);
+}
+.plan-meter[data-over='true'] small {
+  color: var(--red);
+}
+.plan-layout {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(310px, 1fr);
+  gap: 20px;
+}
+.plan-calendar,
+.plan-agenda,
+.plan-forecast {
+  padding: 21px 22px;
+}
+.plan-calendar {
+  display: block;
+  container: month / inline-size;
+}
+.plan-calendar .plan-between .dr-btn {
+  min-height: 33px;
+  height: 33px;
+}
+.plan-week,
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.plan-week {
+  margin: 22px 0 10px;
+  font-size: 12px;
+  color: var(--dsub-muted);
+  text-align: center;
+  font-weight: 560;
+}
+.plan-grid {
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.plan-grid .plan-day,
+.plan-outside {
+  min-height: clamp(74px, 12cqw, 106px);
+  padding: 7px;
+  font-size: 13px;
+  background: var(--panel);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 5px;
+  isolation: isolate;
+}
+.plan-outside {
+  background: var(--bg);
+  color: var(--dsub-muted);
+  padding: 9px 13px;
+}
+.plan-day-index {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  line-height: 23px;
+  padding-inline: 5px;
+}
+.plan-day[aria-current='date'] .plan-day-index {
+  color: #fff;
+  background: var(--plan-purple);
+  border-radius: 7px;
+  font-weight: 640;
+}
+.dark .plan-day[aria-current='date'] .plan-day-index {
+  color: #171330;
+}
+.plan-grid .plan-day:hover,
+.plan-entry:hover,
+.plan-column:hover,
+.plan-grid .plan-day[aria-pressed='true'] {
+  background: var(--hover);
+}
+.plan-grid .plan-day[aria-pressed='true'] {
+  background: var(--soft);
+  box-shadow: inset 0 0 0 2px var(--plan-purple);
+  border-radius: 7px;
+}
+.plan-grid .plan-day:focus-visible {
+  outline-offset: -3px;
+}
+.plan-logos {
+  display: flex;
+  align-items: center;
+  padding-left: 3px;
+  gap: 3px;
+}
+.plan-logos small {
+  color: var(--dsub-muted);
+  font-size: 10px;
+}
+.plan-amount {
+  color: var(--plan-purple);
+  font-size: clamp(10px, 1.65cqw, 12px);
+  line-height: 1.35;
+  font-weight: 630;
+  padding-left: 3px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.plan-amount[data-paid='true'] {
+  color: var(--green);
+}
+.plan-legend {
+  font-size: 12px;
+  gap: 8px 18px;
+  color: var(--dsub-muted);
+  margin-top: 16px;
+}
+.plan-paid,
+.plan-due,
+.plan-deadline {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--plan-purple);
+  flex: none;
+}
+.plan-paid {
+  background: var(--green);
+}
+.plan-deadline {
+  background: #f49d34;
+  box-shadow: 0 0 0 2px #ef982333;
+}
+.plan-main .plan-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.plan-filter {
+  background: color-mix(in srgb, var(--amber) 10%, var(--panel));
+  color: var(--amber);
+  padding: 6px 9px;
+  font-size: 12px;
+  border-radius: 9px;
+}
+.plan-filter[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--amber);
+}
+.plan-items {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--dsub-muted) 35%, transparent) transparent;
+  padding: 2px;
+}
+.plan-entry {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) minmax(0, auto);
+  text-align: left;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.plan-entry:last-child {
+  border-bottom: 0;
+}
+.plan-entry small,
+.plan-entry strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.plan-entry small {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--plan-purple);
+}
+.plan-entry small[data-kind='recorded'] {
+  color: var(--green);
+}
+.plan-entry small[data-kind='deadline'] {
+  color: var(--amber);
+}
+.plan-entry b,
+.plan-entry-date {
+  text-align: end;
+  overflow-wrap: anywhere;
+  max-width: 140px;
+}
+.plan-entry-date {
+  font-size: 12px;
+  color: var(--dsub-muted);
+}
+.plan-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  flex-direction: column;
+  min-height: 150px;
+  color: var(--dsub-muted);
+}
+.plan-forecast .plan-between strong {
+  font-size: 19px;
+  overflow-wrap: anywhere;
+}
+.plan-bars {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 4px;
+  padding: 17px 0;
+}
+.plan-column {
+  text-align: center;
+  color: var(--dsub-muted);
+  font-size: 12px;
+  font-weight: 550;
+  padding: 6px 0;
+  border-radius: 8px;
+}
+.plan-column > span {
+  height: 100px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+.plan-column i {
+  display: block;
+  background: color-mix(in srgb, var(--plan-purple) 42%, var(--panel));
+  width: min(46%, 38px);
+  border-radius: 6px 6px 2px 2px;
+}
+.plan-column[aria-pressed='true'],
+.plan-column:hover {
+  color: var(--plan-purple);
+}
+.plan-column[aria-pressed='true'] i,
+.plan-column:hover i {
+  background: var(--plan-purple);
+}
+.plan-column i[data-over='true'] {
+  background: var(--red);
+}
+.plan-forecast p {
+  font-size: 12px;
+}
+@container page (max-width:870px) {
+  .plan-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plan-summary section {
+    padding: 17px;
+  }
+  .plan-items {
+    flex: auto;
+    max-height: 352px;
+  }
+}
+@container page (max-width:630px) {
+  .plan-main,
+  .plan-layout {
+    gap: 14px;
+  }
+  .plan-main .plan-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .plan-highlight {
+    grid-column: 1/-1;
+  }
+  .plan-summary section {
+    padding: 13px 15px;
+    gap: 5px;
+  }
+  .plan-summary h3,
+  .plan-values span {
+    font-size: 12px;
+  }
+  .plan-highlight strong {
+    font-size: 24px;
+  }
+  .plan-calendar,
+  .plan-agenda,
+  .plan-forecast {
+    padding: 15px;
+  }
+  .plan-bars {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .plan-column > span {
+    height: 74px;
+  }
+  .plan-legend {
+    gap: 6px 11px;
+  }
+  .plan-legend span {
+    font-size: 11px;
+    gap: 5px;
+  }
+}
+@container month (max-width:535px) {
+  .plan-day .plan-amount {
+    display: none;
+  }
+  .plan-day .plan-logos {
+    padding: 0;
+    gap: 1px;
+  }
+  .plan-day .plan-logos .service-icon:nth-child(2) {
+    margin-left: -4px;
+  }
+  .plan-day .plan-logos small {
+    display: none;
+  }
+  .plan-grid .plan-day,
+  .plan-outside {
+    padding: 4px;
+    align-items: center;
+    min-height: 58px;
+  }
+  .plan-outside {
+    padding-top: 6px;
+  }
+  .plan-day-index {
+    justify-content: center;
+    padding: 0;
+  }
+  .plan-day:has(.plan-amount) {
+    box-shadow: inset 0 -3px var(--plan-purple);
+  }
+  .plan-day:has(.plan-amount[data-paid='true']) {
+    box-shadow: inset 0 -3px var(--green);
+  }
+}
+@container month (max-width:335px) {
+  .plan-week {
+    font-size: 10px;
+    margin-top: 10px;
+  }
+  .plan-day .plan-logos .service-icon:nth-child(2) {
+    display: none;
+  }
+  .plan-grid .plan-day {
+    padding-inline: 2px;
+  }
+  .plan-day-index {
+    font-size: 11px;
+  }
+  .plan-day-index i {
+    width: 5px;
+    height: 5px;
+  }
+  .plan-calendar .plan-between {
+    gap: 7px;
+  }
+  .plan-calendar h2 {
+    font-size: 15px;
+  }
+  .plan-calendar .plan-actions {
+    gap: 4px;
+  }
+}
+.plan-savings .plan-expand {
+  display: flex;
+  width: 100%;
+  padding: 18px 21px;
+  gap: 11px;
+  align-items: center;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.plan-expand span {
+  flex: 1;
+  font-weight: 610;
+}
+.plan-expand strong {
+  color: var(--green);
+  font-size: 17px;
+  max-width: 42%;
+}
+.plan-expand[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.plan-breakdown {
+  padding: 0 21px 18px;
+}
+.plan-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 12px;
+  margin-bottom: 15px;
+}
+.plan-stats div {
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 13px;
+  color: var(--dsub-muted);
+  overflow-wrap: anywhere;
+}
+.plan-stats b {
+  display: block;
+  font-size: 18px;
+  color: var(--text);
+}
+.plan-breakdown p {
+  font-size: 12px;
+}
+.plan-breakdown .plan-entry small {
+  color: var(--dsub-muted);
+}
+.plan-breakdown .plan-entry b {
+  color: var(--green);
+}

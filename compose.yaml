@@ -1,0 +1,19 @@
+services:
+  dsub:
+    build: .
+    init: true
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3001"
+      DATABASE_PATH: /app/data/dsub.sqlite
+    ports:
+      - "127.0.0.1:${PORT:-3001}:3001"
+    volumes:
+      - dsub-data:/app/data
+
+volumes:
+  dsub-data:

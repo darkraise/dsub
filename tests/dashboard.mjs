@@ -1,0 +1,188 @@
+import { choose, date } from './ui.mjs'
+import { chromium } from 'playwright'
+import { createApp } from '../server/app.js'
+import assert from 'node:assert/strict'
+import { once } from 'node:events'
+const workspace = createApp({ DATABASE_PATH: ':memory:' })
+const server = workspace.app.listen(0, '127.0.0.1')
+await once(server, 'listening')
+let browser
+try {
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL })
+  const page = await browser.newPage({ viewport: { width: 1440, height: 820 } })
+  page.setDefaultTimeout(7000)
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  const url = 'http://127.0.0.1:' + server.address().port
+  const requests = []
+  page.on('request', (request) => requests.push(new URL(request.url()).pathname))
+  const state = async () => (await page.request.get(url + '/api/state')).json()
+  const button = (name) => page.getByRole('button', { name, exact: true }).first()
+  const radio = (name) => page.getByRole('radio', { name, exact: true })
+  const value = (label) => page.getByRole('combobox', { name: label, exact: true }).getAttribute('data-value')
+  const visit = (name) => page.getByRole('link', { name, exact: true }).first().click()
+  const modal = page.getByRole('dialog')
+  const fits = async () =>
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Page overflow')
+  await page.goto(url)
+  await page.locator('.donut').waitFor()
+  await page.getByRole('combobox', { name: 'Spending range' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.getByRole('listbox').waitFor()
+  await page.keyboard.press('Escape')
+  await page.getByRole('listbox').waitFor({ state: 'hidden' })
+  assert(!requests.includes('/api/ledger'))
+  const original = await state()
+  const template = original.subscriptions[0]
+  const future = await page.request.post(url + '/api/subscriptions', {
+    data: { ...template, name: 'Scheduled service', startDate: '2099-02-01', nextBillingDate: '2099-02-01' },
+  })
+  assert(future.ok())
+  await page.reload()
+  const active = page.locator('.metric').nth(2)
+  await active.getByText(/1 scheduled/).waitFor()
+  assert.equal(
+    Number(await active.locator('strong').textContent()),
+    original.subscriptions.filter((s) => s.status === 'active').length,
+  )
+  await active.click()
+  await page.locator('.sub-tabs [aria-checked=true]').filter({ hasText: 'Active' }).waitFor()
+  assert.equal(await page.getByText('Scheduled service').count(), 0)
+  await page.locator('.sub-tabs button').filter({ hasText: 'Scheduled' }).click()
+  await page.getByText('Scheduled service').waitFor()
+  await visit('Dashboard')
+  await page.locator('.metric').nth(1).click()
+  assert.equal(await value('Date range'), 'year')
+  await visit('Dashboard')
+  await choose(page, 'Spending range', 'Last 6 months')
+  await page.locator('.recharts-area-dot').first().waitFor()
+  assert.equal(await page.locator('.recharts-area-dot').count(), 6)
+  await radio('Recently paid').click()
+  assert.equal(await radio('Recently paid').getAttribute('aria-checked'), 'true')
+  await radio('Upcoming renewals').click()
+  await page.locator('button.dash-line').first().click()
+  await modal.getByText('Subscription details').waitFor()
+  const renew = () => button('Renew now').click()
+  await renew()
+  await page.route('**/api/state?*', (route) => route.abort(), { times: 1 })
+  await renew()
+  await modal.waitFor({ state: 'hidden' })
+  const retry = button('Retry refresh')
+  await retry.waitFor()
+  await page.waitForFunction(
+    () => document.querySelector('.refresh-warning')?.getBoundingClientRect().top >= 0,
+  )
+  await retry.click()
+  await retry.waitFor({ state: 'hidden' })
+  assert.equal((await state()).payments.length, original.payments.length + 1)
+  assert.equal(requests.filter((url) => url.endsWith('/renew')).length, 1)
+  await page.keyboard.press('Control+k')
+  await modal.locator('input').fill('Spotify')
+  await modal.locator('input').press('Enter')
+  await modal.getByText('Subscription details').waitFor()
+  await modal.getByText('Spotify', { exact: true }).first().waitFor()
+  await page.keyboard.press('Escape')
+  await modal.waitFor({ state: 'hidden' })
+  await page.locator('.primary-stat').click()
+  await page.getByLabel('Payment month').waitFor()
+  assert.match(await value('Payment month'), /^\d{4}-\d\d$/)
+  await visit('Reports')
+  await choose(page, 'Date range', 'Last 3 months')
+  const initialTotal = await page.locator('.report-totals b').first().innerText()
+  await radio('Quarterly').click()
+  assert.equal(await value('Date range'), '3')
+  assert.equal(await page.locator('.report-totals b').first().innerText(), initialTotal)
+  await choose(page, 'Date range', 'Last 36 months')
+  await radio('Stacked breakdown').click()
+  await page.locator('.recharts-bar-rectangle').first().waitFor()
+  await choose(page, 'Group by', 'Payment method')
+  await choose(page, 'Accounting basis', 'Spread over billing period')
+  await radio('Yearly').click()
+  await page.locator('.report-table button').first().click()
+  await modal.locator('.period-details').waitFor()
+  assert((await modal.locator('.period-details .row').count()) <= 30)
+  if (await modal.locator('.period-pages').count()) {
+    await button('Next').click()
+    assert.match(await modal.locator('.period-pages span').first().innerText(), /31–/)
+    await modal.getByLabel('Search').fill('No such plan')
+    await modal.getByText('No matching payments').waitFor()
+    await modal.getByLabel('Search').clear()
+    assert(await button('Previous').isDisabled())
+  }
+  await page.keyboard.press('Escape')
+  await modal.waitFor({ state: 'hidden' })
+  const exported = page.waitForEvent('download')
+  await button('Export CSV').click()
+  assert.match((await exported).suggestedFilename(), /dsub-.*\.csv$/)
+  await choose(page, 'Date range', 'Custom range')
+  await page.setViewportSize({ width: 320, height: 667 })
+  await button('Choose date for From').click()
+  const calendar = page.locator('.dsub-calendar')
+  await calendar.waitFor()
+  await calendar.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)))
+  const bounds = await calendar.boundingBox()
+  assert(bounds.x >= 0 && bounds.y >= 0 && bounds.x + bounds.width <= 320 && bounds.y + bounds.height <= 667)
+  await calendar.locator('.dr-calendar-day-btn').filter({ hasText: /^12$/ }).click()
+  assert.match(await page.getByRole('textbox', { name: 'From', exact: true }).inputValue(), /-12$/)
+  await page.setViewportSize({ width: 1440, height: 820 })
+  await date(page, 'From', '2020-01-01')
+  await date(page, 'To', '2019-01-01')
+  await page.getByRole('alert').waitFor()
+  await choose(page, 'Date range', 'Last 12 months')
+  requests.length = 0
+  await button('Dark').click()
+  await page.waitForSelector('html.dark')
+  assert(!requests.includes('/api/state') && !requests.includes('/api/ledger'))
+  // A stale desktop chart must never widen the page while its ResizeObserver catches up.
+  for (let step = 0; step < 3; step++) {
+    await page.setViewportSize({ width: 360, height: 740 })
+    await fits()
+    await page.setViewportSize({ width: 1440, height: 820 })
+    await page.waitForFunction(() => document.querySelector('.recharts-wrapper')?.clientWidth > 400)
+  }
+  await page.setViewportSize({ width: 360, height: 740 })
+  await fits()
+  await button('Open navigation').click()
+  for (const key of [...Array(15).fill('Tab'), ...Array(15).fill('Shift+Tab')]) {
+    await page.keyboard.press(key)
+    assert(await page.evaluate(() => !!document.activeElement.closest('.sidebar')))
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => document.activeElement.getAttribute('aria-label') === 'Open navigation')
+  await button('Open navigation').click()
+  await visit('Dashboard')
+  await page.locator('.donut').waitFor()
+  await fits()
+  await page.mouse.wheel(0, 3000)
+  await page.waitForFunction(
+    () =>
+      window.scrollY > 0 &&
+      document.querySelector('button.dash-line:last-child').getBoundingClientRect().bottom <= innerHeight,
+  )
+  await page.setViewportSize({ width: 1200, height: 790 })
+  await button('Create account').click()
+  await page
+    .getByRole('dialog', { name: 'Create your account' })
+    .getByRole('button', { name: 'Create account' })
+    .click()
+  await modal.getByText('This field is required.').waitFor()
+  await modal.getByRole('button', { name: 'Show password' }).click()
+  assert.equal(await modal.locator('input[name=password]').getAttribute('type'), 'text')
+  await modal.getByRole('button', { name: 'Hide password' }).click()
+  const login = async (label) => {
+    await page.locator('input[name=username]').fill('test')
+    await page.locator('input[name=password]').fill('example-1234')
+    await page.locator('form').getByRole('button', { name: label, exact: true }).click()
+    await page.locator('.dashboard .empty-list').waitFor()
+  }
+  await login('Create account')
+  await button('Sign out').click()
+  await login('Sign in')
+  await fits()
+  assert.deepEqual(errors, [])
+  console.log('Dashboard, reports, navigation, mobile scrolling and account checks passed')
+} finally {
+  await browser?.close()
+  server.close()
+  workspace.close()
+}
