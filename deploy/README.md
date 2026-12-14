@@ -1,12 +1,18 @@
 # Deploying dsub with Docker Compose
 
-This folder runs a published dsub image behind a reverse proxy that you operate. Images are built for `linux/amd64` and `linux/arm64` and published to GitHub Container Registry and Docker Hub on each GitHub release.
+This folder runs a published dsub image behind a reverse proxy that you operate. Images are built for `linux/amd64` and `linux/arm64` and published to GitHub Container Registry and Docker Hub.
 
-## Publish an image
+## Images
+
+Published images are `ghcr.io/darkraise/dsub` and `docker.io/darkraise/dsub`, for `linux/amd64` and `linux/arm64`. Each release has `X.Y.Z`, `X.Y`, `X` and `latest` tags. `edge` follows `master` and is not meant for production. Pin `DSUB_VERSION` to an exact release.
+
+### Publishing from a fork
+
+The [CI workflow](../.github/workflows/ci.yml) builds and pushes the images. To publish your own:
 
 1. In the GitHub repository settings, add the Actions secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Create the token in Docker Hub with read and write access. The image is always named `dsub`: `ghcr.io/<repository owner>/dsub` and `docker.io/<DOCKERHUB_USERNAME>/dsub`.
-2. Publish a GitHub release with a semantic version tag such as `v1.0.0`. The workflow runs the tests and the production build, then pushes `1.0.0`, `1.0`, `1` and, for stable releases, `latest`. Prereleases receive only the full version tag. A major-version tag is skipped for `0.x` releases.
-3. A new GHCR package starts private, and its visibility can only be changed on the package page. After the first release, open the package from the repository's **Packages** list, choose **Package settings → Change visibility → Public**. Otherwise, run `docker login ghcr.io` on the server with a token that has `read:packages`. Docker Hub creates the repository on the first push with your account's default visibility.
+2. Push to `master`. Every push that passes CI publishes `edge`. A push that sets a new `version` in `package.json`, with a matching section in `CHANGELOG.md`, also creates the GitHub release `vX.Y.Z` and pushes `X.Y.Z`, `X.Y`, `X` and `latest`. A version with a suffix such as `1.2.0-rc.1` becomes a prerelease and receives only the full version tag. A major-version tag is skipped for `0.x` releases.
+3. A new GHCR package starts private, and its visibility can only be changed on the package page. After the first push, open the package from the repository's **Packages** list, choose **Package settings → Change visibility → Public**. Otherwise, run `docker login ghcr.io` on the server with a token that has `read:packages`. Docker Hub creates the repository on the first push with your account's default visibility.
 
 ## First start
 

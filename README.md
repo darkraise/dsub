@@ -1,24 +1,67 @@
+<div align="center">
+
+<img src="public/dsub.svg" alt="" width="72" height="72">
+
 # dsub
 
-A local subscription manager for individuals and households. React 19, Vite, and the published [darkraise-ui](https://www.npmjs.com/package/darkraise-ui) components provide the interface. Express and Node's built-in SQLite module store the shared ledger and accounts on the server.
+**A self-hosted subscription tracker for individuals and households.**
+
+Know what renews next, what you actually paid, and what you could save. Get reminders by email, Telegram, ntfy, Gotify, Discord or webhook. One small server, one SQLite file, your data.
+
+[![CI](https://github.com/darkraise/dsub/actions/workflows/ci.yml/badge.svg)](https://github.com/darkraise/dsub/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/darkraise/dsub?sort=semver)](https://github.com/darkraise/dsub/releases/latest)
+[![Docker pulls](https://img.shields.io/docker/pulls/darkraise/dsub?logo=docker&logoColor=white)](https://hub.docker.com/r/darkraise/dsub)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+[Quick start](#quick-start) · [Features](#features) · [Deploy](deploy/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ![dsub dashboard with sample records](docs/dashboard.png)
 
-## Start
+</div>
 
-Use Node.js 24 or newer and npm. Run these commands from the project directory.
+## Highlights
+
+- **Renewals and spending at a glance.** Monthly and yearly totals, upcoming renewals, a 12-month forecast, budgets and a renewal calendar.
+- **A real payment ledger.** Automatic renewals, manual payments, refunds and failures, with each entry marked as assumed or confirmed so it can be checked against a statement.
+- **Reminders where you read them.** Email, Telegram, ntfy, Gotify, Discord and webhooks, with per-service lead times, cancellation-deadline alerts, retries and delivery history.
+- **Reports that answer questions.** Spending by month, quarter or year, by category or payment method, over any date range, with drilldown and CSV export.
+- **Built for households.** Member logins on a shared workspace, equal-share estimates, read-only API keys and a private iCal feed.
+- **Easy to move in and out.** CSV and JSON import with preview, recurring-charge detection from a bank CSV (processed in your browser), exports and full snapshots.
+- **Small and private.** One Node.js process and one SQLite file. No telemetry, no third-party accounts. Installable as an app, in English, Simplified Chinese and Vietnamese, with light and dark themes and 10 currencies.
+
+## Quick start
+
+### Docker
 
 ```sh
+docker run -d --name dsub -p 127.0.0.1:3001:3001 -v dsub-data:/app/data ghcr.io/darkraise/dsub:latest
+```
+
+Open [127.0.0.1:3001](http://127.0.0.1:3001). The first visit shows an interactive demo. **Choose Create account before entering real data.** Demo changes live in a separate, temporary in-memory database.
+
+Images are published for `linux/amd64` and `linux/arm64` to [GHCR](https://github.com/darkraise/dsub/pkgs/container/dsub) and [Docker Hub](https://hub.docker.com/r/darkraise/dsub) (`darkraise/dsub`). Pin a version such as `1.1.0` in production. `edge` follows `master`.
+
+**Putting dsub on the internet?** Follow the [deployment guide](deploy/README.md). It sets the owner account before anyone can reach the site, and covers the reverse proxy, container hardening, backups and upgrades.
+
+### From source
+
+Use Node.js 24 or newer and npm.
+
+```sh
+git clone https://github.com/darkraise/dsub.git
+cd dsub
 npm ci
 npm run build
 npm start
 ```
 
-Open [dsub on port 3001](http://127.0.0.1:3001). The first visit shows an interactive demo. **Choose Create account before entering real data.** On a phone, tap **Demo** in the header. Demo changes live in a separate, temporary in-memory database. Creating the owner starts a clean workspace in `data/dsub.sqlite`. Subsequent visits require sign-in.
+dsub listens on [127.0.0.1:3001](http://127.0.0.1:3001) and stores data in `data/dsub.sqlite`. On a phone, tap **Demo** in the header to try the demo. Creating the owner starts a clean workspace, and later visits require sign-in.
 
-For development, `npm run dev` starts both the API and the Vite server. Open the Vite address, normally [127.0.0.1 on port 5173](http://127.0.0.1:5173). Stop the production instance before starting development on the same port.
+To build and run a local image instead, run `docker compose up -d --build`. The container checks `/health` and stores SQLite in the `dsub-data` named volume. An optional `.env` supplies credentials and the published port.
 
-## Track subscriptions
+## Features
+
+### Track subscriptions
 
 - **Dashboard** shows successful payments this month and year, active subscriptions, the next seven days of renewals, and recent payments. Select a spending point to view payments for that month. Press **Ctrl+K** or **⌘K** to find a service.
 - **Subscriptions** offers local templates and logo matching by service or website. Pick a standard cycle or repeat every 1–365 days or months. Editing the cycle preserves a manually chosen date. Use the suggested date action to resume automatic calculation. Pausing stops renewals and reminders. Resuming with an unchanged overdue date skips paused cycles. Cancelling keeps history. Deleting a service also deletes its payments and price history.
@@ -31,7 +74,7 @@ The dashboard estimates monthly cost for active, unpaused subscriptions that hav
 
 Payments retain the category and method recorded at the time of entry. On first upgrade, older payments inherit the labels currently attached to their subscription. An unknown cancellation date is shown as a dash. Adding a duplicate paid entry requires explicit confirmation, and new paid entries cannot be dated in the future.
 
-## Renewals and reminders
+### Renewals and reminders
 
 dsub records renewals locally. It never charges a payment method or contacts the service to change your plan. While running, the server checks for due dates every minute. Automatic plans catch up any missed cycles. An unpaid manual plan is marked cancelled after its due date. **Renew now** logs a payment and advances the billing cycle.
 
@@ -41,11 +84,21 @@ Choose a reminder lead time per service to override the shared default. A positi
 
 Use **Planner → Calendar sync** to download an iCal file or create a private feed as the owner. Anyone with the link can read the service names, amounts and dates. Copy it when created, and revoke it to stop future updates. The calendar client must be able to reach the dsub server.
 
-## Household and API access
+### Household and API access
 
 The owner can create and revoke member logins under **Settings → Sharing**. Members share one workspace. They can edit and delete records, manage the budget, change shared display preferences and rates, and update their own password. The owner manages delivery, calendar links, access, backups and reset. Removing a member ends their sessions.
 
 Read-only API keys expire after 90 days and are displayed once. Send the key as an `Authorization: Bearer <key>` header to `GET /api/v1/{resource}`. Supported resources are `subscriptions`, `payments`, `priceHistory`, `categories` and `methods`. Responses include `items` and `next`. When `next` is non-null, request the next page using `?after=<next>`. Each page contains up to 500 rows. Subscription and payment records include private notes.
+
+### Data transfer and backups
+
+Use **Import** on Subscriptions for a CSV template, validation, preview, and duplicate handling. CSV and JSON files support up to 1,000 subscriptions, 50,000 generated payments and 5 MB per batch. Imports and restores are uploaded in chunks, so each request stays under the configured chunk size. Map missing categories and methods to existing choices or create them during import. Both a JSON array and the reference application's `subscriptions` and `state.subscriptions` wrappers are accepted.
+
+**Import → Find recurring charges in a bank CSV** processes the CSV in your browser. Choose the date, description and amount columns, then review suggested plans. Only selected plans are sent to dsub after approval. Matching depends on a repeated merchant and amount at regular intervals, so variable or irregular charges may be missed. Check the suggested next date, especially with old statements. Imported plans use manual renewal.
+
+Subscription exports contain the service definitions. Payment CSV export is separate. For a workspace backup, the owner can download an unencrypted SQLite snapshot in **Settings → Data**. Protect this file. Restore accepts dsub snapshots from the same format up to 128 MiB. The file is uploaded once. Preview the counts and type `RESTORE` to replace workspace records and notification recipients. Existing logins, members and API keys stay in place. The calendar feed is revoked. Review existing access before restoring private records. To preserve the entire installation including accounts, stop the server and back up the complete data directory including any SQLite sidecar files.
+
+**Reset data** clears subscriptions, price history, payments, notification history and the calendar link. Preferences, accounts, API keys, categories, payment methods, budgets and exchange rates are retained.
 
 ## Configuration
 
@@ -66,34 +119,40 @@ Everything else is set by the owner in the app:
 
 When you upgrade from a version configured through the environment, dsub copies `EMAIL_*`, `TELEGRAM_BOT_TOKEN`, `WEBHOOK_URL`, `DISCORD_WEBHOOK_URL`, `NTFY_*`, `GOTIFY_*` and `TIANAPI_KEY` into the connection settings on its first start, then logs that they can be removed. Later starts ignore them. `BASE_CURRENCY` and `SESSION_COOKIE_SECURE` are no longer read.
 
+### Security and privacy
+
 Set the initial owner before allowing other people to access the server. Anyone who can reach an unconfigured installation can create the owner. The default binding is local. The app stores one owner and uses HTTP-only session cookies. Keep the database and environment file private.
 
 Rates start with offline estimates. Daily refresh is enabled by default in the owner workspace. Disable it under **Settings → Currency** to keep manual rates. A failed refresh leaves saved rates intact. The public rate request contains no subscription records. Enabled delivery channels receive the configured notification content.
 
-## Data transfer and backups
+To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-Use **Import** on Subscriptions for a CSV template, validation, preview, and duplicate handling. CSV and JSON files support up to 1,000 subscriptions, 50,000 generated payments and 5 MB per batch. Imports and restores are uploaded in chunks, so each request stays under the configured chunk size. Map missing categories and methods to existing choices or create them during import. Both a JSON array and the reference application's `subscriptions` and `state.subscriptions` wrappers are accepted.
+## Deployment
 
-**Import → Find recurring charges in a bank CSV** processes the CSV in your browser. Choose the date, description and amount columns, then review suggested plans. Only selected plans are sent to dsub after approval. Matching depends on a repeated merchant and amount at regular intervals, so variable or irregular charges may be missed. Check the suggested next date, especially with old statements. Imported plans use manual renewal.
+For production, run the published image with [deploy/compose.yaml](deploy/compose.yaml) behind your own HTTPS reverse proxy. The [deployment guide](deploy/README.md) covers reverse proxy requirements, hardening, backups and upgrades.
 
-Subscription exports contain the service definitions. Payment CSV export is separate. For a workspace backup, the owner can download an unencrypted SQLite snapshot in **Settings → Data**. Protect this file. Restore accepts dsub snapshots from the same format up to 128 MiB. The file is uploaded once. Preview the counts and type `RESTORE` to replace workspace records and notification recipients. Existing logins, members and API keys stay in place. The calendar feed is revoked. Review existing access before restoring private records. To preserve the entire installation including accounts, stop the server and back up the complete data directory including any SQLite sidecar files.
+Every push to `master` that passes CI publishes the `edge` image. When `package.json` carries a new version, CI also creates the GitHub release and publishes `X.Y.Z`, `X.Y`, `X` and, for stable releases, `latest` to GHCR and Docker Hub. See [Releases](CONTRIBUTING.md#releases).
 
-**Reset data** clears subscriptions, price history, payments, notification history and the calendar link. Preferences, accounts, API keys, categories, payment methods, budgets and exchange rates are retained.
+## Development
 
-## Docker
+`npm run dev` starts both the API and the Vite server. Open the Vite address, normally [127.0.0.1:5173](http://127.0.0.1:5173). Stop the production instance before starting development on the same port.
 
-Run `docker compose up -d --build` with a current Docker Compose installation to build and run a local image. The container serves the built app at the same local address, checks `/health`, and stores SQLite in the `dsub-data` named volume. The optional `.env` supplies credentials and the published port. The container uses port 3001 and `/app/data/dsub.sqlite` internally.
-
-For production, use the published image with [deploy/compose.yaml](deploy/README.md). That guide covers reverse proxy requirements, hardening, backups and upgrades. When a GitHub release is published, the release workflow runs the tests and a production build. It then pushes `linux/amd64` and `linux/arm64` images to GHCR and Docker Hub with semantic version tags. Stable releases also receive the `latest` tag. A local build does not publish an image.
-
-## Verification
-
-The UI uses the npm release of `darkraise-ui`. Shared controls in `src/ui.tsx` bind the kit's selects and date pickers to app data and present constraint errors with FieldError. Browser checks operate the visible menus and dialogs. The file upload control hands file selection to the system picker.
+The interface is built with React 19, Vite and the [darkraise-ui](https://www.npmjs.com/package/darkraise-ui) components. Express and Node's built-in SQLite module store the shared ledger and accounts on the server. Shared controls in `src/ui.tsx` bind the kit's selects and date pickers to app data and present constraint errors with FieldError.
 
 - `npm test` runs server, SQLite, calendar, report, import and mocked notification tests.
 - `npm run build` checks TypeScript and produces the production frontend.
 - `npm run test:browser` exercises the built app using isolated databases. Install Chromium with `npx playwright install chromium` or set `PLAYWRIGHT_CHANNEL=msedge` for installed Microsoft Edge.
 - `npm run verify` runs all three in order. In PowerShell with Edge installed, run `$env:PLAYWRIGHT_CHANNEL='msedge'` first.
+
+## Contributing
+
+Bug reports, translations and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, checks and pull request guidelines, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). Questions and ideas go to [Discussions](https://github.com/darkraise/dsub/discussions).
+
+If dsub is useful to you, a ⭐ on GitHub helps other people find it.
+
+## License
+
+dsub is released under the [MIT License](LICENSE).
 
 ## Acknowledgments
 

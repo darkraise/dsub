@@ -1,6 +1,31 @@
 {
   "name": "dsub",
-  "version": "1.0.0",
+  "version": "1.1.0",
+  "description": "Self-hosted subscription tracker for individuals and households: renewals, payments, budgets, reports and reminders.",
+  "keywords": [
+    "subscription-manager",
+    "subscription-tracker",
+    "self-hosted",
+    "personal-finance",
+    "budget",
+    "expense-tracker",
+    "renewal-reminders",
+    "household",
+    "sqlite",
+    "react",
+    "express",
+    "pwa"
+  ],
+  "homepage": "https://github.com/darkraise/dsub#readme",
+  "bugs": {
+    "url": "https://github.com/darkraise/dsub/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/darkraise/dsub.git"
+  },
+  "license": "MIT",
+  "author": "Darkraise",
   "private": true,
   "type": "module",
   "engines": {

@@ -1,0 +1,56 @@
+name: Bug report
+description: Something in dsub does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. Please leave out real subscription data, tokens and passwords.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Starting from the demo or an empty workspace, if you can.
+      placeholder: |
+        1. Open Subscriptions
+        2. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: dsub version
+      description: The image tag, release, or commit you run.
+      placeholder: 1.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How you run dsub
+      options:
+        - Published image with deploy/compose.yaml
+        - Docker Compose built from source
+        - Node.js (npm start)
+        - Development (npm run dev)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 140 on Android, installed app
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Server output (`docker compose logs dsub`) or browser console errors. Remove anything private.
+      render: text

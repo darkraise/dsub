@@ -22,7 +22,7 @@ COPY package.json ./
 COPY --from=deps /app/node_modules/ node_modules/
 COPY --from=build /app/dist/ dist/
 COPY server/ server/
-COPY LICENSE.reference ./
+COPY LICENSE LICENSE.reference ./
 USER node
 VOLUME /app/data
 EXPOSE 3001

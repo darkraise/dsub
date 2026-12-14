@@ -1,0 +1,38 @@
+# Changelog
+
+All notable changes to dsub are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and dsub uses [Semantic Versioning](https://semver.org/).
+
+A release is created automatically when a commit on `master` sets a new `version` in `package.json`. The section below with that version becomes the release notes. See [CONTRIBUTING.md](CONTRIBUTING.md#releases).
+
+## [Unreleased]
+
+### Added
+
+- `edge` and `sha-<commit>` container images are published on every push to `master`.
+
+## [1.1.0] - 2026-12-14
+
+### Added
+
+- Backups and imports are uploaded in chunks no larger than the upload chunk size (**Settings → Data**, default 8 MiB), so each request fits a reverse proxy's body limit. A restore uploads the file once.
+
+### Changed
+
+- Delivery channels (SMTP, Telegram, webhook, Discord, ntfy, Gotify) are set under **Notifications → Connections**, and the TianAPI key under **Settings → Currency**. Saved secrets are encrypted at rest and never shown again.
+- Session cookies are `Secure` when the request arrived over HTTPS. Behind a proxy, set `TRUST_PROXY` and forward `X-Forwarded-Proto`.
+
+### Removed
+
+- `BASE_CURRENCY` and `SESSION_COOKIE_SECURE` are no longer read.
+
+### Upgrading
+
+On first start, existing `EMAIL_*`, `TELEGRAM_BOT_TOKEN`, `WEBHOOK_URL`, `DISCORD_WEBHOOK_URL`, `NTFY_*`, `GOTIFY_*` and `TIANAPI_KEY` values are copied into Settings once. Later starts ignore them. Set `DSUB_SECRET_KEY` (at least 16 characters) to choose the encryption key. Otherwise `secret.key` is generated beside the database.
+
+## [1.0.0] - 2026-12-14
+
+First release of dsub, with container images for `linux/amd64` and `linux/arm64`. See [deploy/README.md](deploy/README.md) for running it with Docker Compose behind a reverse proxy.
+
+[Unreleased]: https://github.com/darkraise/dsub/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/darkraise/dsub/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/darkraise/dsub/releases/tag/v1.0.0
