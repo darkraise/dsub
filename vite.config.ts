@@ -33,9 +33,8 @@ export default defineConfig(({ mode }) => ({
         '**/*.{crt,pem,sqlite,sqlite-*,db,db-*}',
         '**/.git/**',
         '**/data/**',
-        '**/.reference/**',
       ],
     },
-    watch: { ignored: ['**/.reference/**', '**/.npm-cache/**', '**/data/**'] },
+    watch: { ignored: ['**/.npm-cache/**', '**/data/**'] },
   },
 }))

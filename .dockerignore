@@ -2,7 +2,6 @@
 !package.json
 !package-lock.json
 !LICENSE
-!LICENSE.reference
 !index.html
 !vite.config.ts
 !tsconfig.json
