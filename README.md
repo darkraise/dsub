@@ -97,4 +97,4 @@ The UI uses the npm release of `darkraise-ui`. Shared controls in `src/ui.tsx` b
 
 ## Acknowledgments
 
-Feature and import compatibility reference [huhusmang/Subscription-Management at 227c0c5](https://github.com/huhusmang/Subscription-Management/tree/227c0c5a22b76065f7a9ea1c1d66639cbceb69c8), with its MIT notice in [LICENSE.reference](LICENSE.reference). The UI package is installed from npm and published from [darkraise-web-template](https://github.com/darkraise/darkraise-web-template). Service marks come from [Simple Icons](https://simpleicons.org/) and belong to their respective owners.
+Feature and import compatibility reference huhusmang/Subscription-Management at 227c0c5, with its MIT notice in [LICENSE.reference](LICENSE.reference). The UI package is installed from npm and published from [darkraise-web-template](https://github.com/darkraise/darkraise-web-template). Service marks come from [Simple Icons](https://simpleicons.org/) and belong to their respective owners.
