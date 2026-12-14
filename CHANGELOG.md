@@ -9,6 +9,7 @@ A release is created automatically when a commit on `master` sets a new `version
 ### Added
 
 - `edge` and `sha-<commit>` container images are published on every push to `master`.
+- A [user guide](docs/guide.md) with the detailed behaviour of each screen. The README is now a short overview.
 
 ## [1.1.0] - 2026-12-14
 
