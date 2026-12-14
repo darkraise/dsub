@@ -17,9 +17,9 @@ export const currencies = Object.keys(estimates)
 export const serverChannels = { webhook: 'Webhook', discord: 'Discord', ntfy: 'ntfy', gotify: 'Gotify' }
 export const channels = ['email', 'telegram', ...Object.keys(serverChannels)]
 
-export function defaults(env) {
+export function defaults() {
   return {
-    currency: choice(env.BASE_CURRENCY || 'USD', currencies),
+    currency: 'USD',
     theme: 'light',
     language: 'en',
     showOriginal: true,
@@ -45,6 +45,7 @@ export function defaults(env) {
     checkTime: '09:00',
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     notificationLanguage: 'en',
+    uploadChunkMiB: 8,
   }
 }
 
@@ -74,6 +75,10 @@ export function settings(previous, patch) {
     'Choose between 0 and 365 days.',
   )
   check(/^([01]\d|2[0-3]):[0-5]\d$/.test(updated.checkTime), 'Invalid check time.')
+  check(
+    Number.isInteger(updated.uploadChunkMiB) && updated.uploadChunkMiB >= 1 && updated.uploadChunkMiB <= 95,
+    'Choose an upload chunk size between 1 and 95 MiB.',
+  )
   try {
     new Intl.DateTimeFormat('en', { timeZone: updated.timezone })
   } catch {

@@ -16,6 +16,7 @@ import { useApp } from '../app'
 import { FormActions, Panel, useLabels, useSave } from './shared'
 import { nextDate, generatedPayments } from './dates'
 import { download, exportRows, preview, mapOptions, missingOptions } from './transfer'
+import { upload, UploadStatus, type UploadProgress } from '../upload'
 
 function ImportDialog({ close }: { close: () => void }) {
   const { t, categories, methods, subscriptions, money, settings } = useApp()
@@ -26,6 +27,7 @@ function ImportDialog({ close }: { close: () => void }) {
   const [fileName, setFileName] = useState('')
   const [{ items, errors }, setPreview] = useState<ReturnType<typeof preview>>({ items: [], errors: [] })
   const [reading, setReading] = useState(false)
+  const [progress, setProgress] = useState<UploadProgress>()
   const [skip, setSkip] = useState(true)
   const existing = new Set(
     subscriptions.map((s) => s.name.trim().toLowerCase() + '\n' + s.plan.trim().toLowerCase()),
@@ -123,10 +125,15 @@ function ImportDialog({ close }: { close: () => void }) {
         onSubmit={(e) => {
           e.preventDefault()
           if (!importing.length || blocked || reading) return
+          const body = JSON.stringify({ subscriptions: mapOptions(importing, choices) })
           void save(
             '/import',
             'POST',
-            { subscriptions: mapOptions(importing, choices) },
+            // Sent as a chunked upload so a large batch fits the proxy's body limit.
+            () =>
+              upload(new Blob([body], { type: 'application/json' }), 'import', setProgress)
+                .then((id) => ({ upload: id }))
+                .finally(() => setProgress(undefined)),
             t(
               importing.length === 1
                 ? 'Imported 1 subscription'
@@ -272,6 +279,7 @@ function ImportDialog({ close }: { close: () => void }) {
             </>
           )}
         </div>
+        <UploadStatus progress={progress} t={t} />
         <FormActions
           disabled={!!blocked || !importing.length || reading}
           close={close}

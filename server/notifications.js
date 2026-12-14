@@ -23,8 +23,8 @@ export function configured(env) {
   }
 }
 
-// Only server configuration supplies endpoints and credentials. A stored receipt
-// contains the channel label so URLs and tokens stay out of backups and history.
+// Endpoints and credentials come only from the owner's saved connections (integrations.js).
+// A stored receipt contains the channel label so URLs and tokens stay out of backups and history.
 async function postNotification(env, channel, message) {
   const headers = { 'Content-Type': 'application/json' }
   let url, body
@@ -167,7 +167,7 @@ export function scheduler(db, env, { send = deliver, rates = fetchRates } = {}) 
           : serverChannels[channel]
     check(
       configured(env)[channel],
-      'Configure this channel on the server first.',
+      'Set up this channel under Connections first.',
       409,
       'CHANNEL_UNCONFIGURED',
     )
@@ -187,7 +187,7 @@ export function scheduler(db, env, { send = deliver, rates = fetchRates } = {}) 
       await send(env, channel, recipient, message)
     } catch {
       // Provider errors may include credentials in their details.
-      error = 'Delivery failed. Check your recipient and server configuration.'
+      error = 'Delivery failed. Check the recipient and the connection settings.'
     } finally {
       sending.delete(lock)
     }

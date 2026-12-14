@@ -1,4 +1,4 @@
-import { check, choice, clock, date, identifier, text, transaction } from './util.js'
+import { check, choice, ClientError, clock, date, identifier, text, transaction } from './util.js'
 import { currencies } from './settings.js'
 import { insert, paymentSnapshot, read, write } from './database.js'
 
@@ -318,7 +318,20 @@ function importOption(db, table, id, label) {
   )
 }
 
-export function ledgerRoutes(app, onEvent) {
+// The browser sends larger imports as a chunked upload holding the same JSON body.
+function uploadedImport(req, files) {
+  const bytes = files.take(req, req.body.upload, 'import')
+  let body
+  try {
+    body = JSON.parse(bytes.toString('utf8'))
+  } catch {
+    throw new ClientError('Invalid JSON body.')
+  }
+  check(body && typeof body === 'object' && !Array.isArray(body), 'Expected a JSON object.')
+  return body
+}
+
+export function ledgerRoutes(app, onEvent, files) {
   for (const [table, validate] of Object.entries({
     categories: option,
     methods: option,
@@ -419,8 +432,9 @@ export function ledgerRoutes(app, onEvent) {
     if (attempt) onEvent(db, 'renewal', result)
     res.json(result)
   })
-  app.post('/api/import', ({ db, body }, res) => {
-    const { subscriptions } = body
+  app.post('/api/import', (req, res) => {
+    const { db } = req
+    const { subscriptions } = req.body.upload ? uploadedImport(req, files) : req.body
     check(
       Array.isArray(subscriptions) && subscriptions.length && subscriptions.length <= 1000,
       'Import between 1 and 1,000 subscriptions at a time.',

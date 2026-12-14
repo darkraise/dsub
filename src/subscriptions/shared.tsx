@@ -17,6 +17,7 @@ import { Choice } from '../ui'
 import { Search } from 'lucide-react'
 import { useApp } from '../app'
 import { currentDate } from '../analysis'
+import { uploadError } from '../upload'
 import { currencies, type Payment, type Subscription } from '../types'
 
 export const subStatuses = ['active', 'trial', 'paused', 'cancelled'] as const
@@ -213,12 +214,19 @@ export function useSave() {
     setError('')
     setCode('')
   }
-  async function save(path: string, method: string, data: unknown, message: string, done: () => void) {
+  // data may be a step that prepares the body first, such as a chunked upload.
+  async function save(
+    path: string,
+    method: string,
+    data: unknown | (() => Promise<unknown>),
+    message: string,
+    done: () => void,
+  ) {
     if (busy) return
     setBusy(true)
     resetError()
     try {
-      await mutate(path, method, data)
+      await mutate(path, method, typeof data === 'function' ? await data() : data)
       toast(message)
       done()
     } catch (e) {
@@ -257,7 +265,11 @@ export function useSave() {
         'Maximum upload size is 5 MB.': '上传文件不能超过 5 MB。',
         'Date exceeds the supported range.': '日期超出支持范围。',
       }
-      setError(messages[code] ?? t(detail, fallback[detail] ?? '未能保存，请检查输入并刷新以确认最新记录。'))
+      setError(
+        uploadError(e, t) ??
+          messages[code] ??
+          t(detail, fallback[detail] ?? '未能保存，请检查输入并刷新以确认最新记录。'),
+      )
     } finally {
       setBusy(false)
     }

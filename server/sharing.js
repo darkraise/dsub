@@ -81,9 +81,9 @@ export function sharing(app, db, { password, limit, digest }) {
       const path = req.path
       const allowed = {
         GET: /^\/(state|ledger|planner|calendar\.ics)$/,
-        POST: /^\/(password|import|rates|subscriptions\/\d+\/renew|subscriptions|payments|methods|categories)$/,
-        PUT: /^\/(planner|settings|(subscriptions|payments|methods|categories)\/\d+)$/,
-        DELETE: /^\/(subscriptions|payments|methods|categories)\/\d+$/,
+        POST: /^\/(password|import|uploads|rates|subscriptions\/\d+\/renew|subscriptions|payments|methods|categories)$/,
+        PUT: /^\/(planner|settings|uploads\/[\w-]+|(subscriptions|payments|methods|categories)\/\d+)$/,
+        DELETE: /^\/(uploads\/[\w-]+|(subscriptions|payments|methods|categories)\/\d+)$/,
       }
       check(allowed[req.method]?.test(path), 'Owner access required.', 403)
       if (path === '/settings')

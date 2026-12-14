@@ -22,7 +22,13 @@ import type { Settings } from '../types'
 import { DemoPrompt, Fault, LanguageSelect, Section, Toggle, serverChannels, serverChannelIds } from './ui'
 import { useTask } from './useTask'
 
-function Channel({ channel }: { channel: 'email' | 'telegram' }) {
+function Channel({
+  channel,
+  openConnections,
+}: {
+  channel: 'email' | 'telegram'
+  openConnections?: () => void
+}) {
   const { settings, configured, demo, t } = useApp()
   const { busy: saving, error, run, setError } = useTask()
   const [checking, setChecking] = useState<'bot' | 'validate' | null>(null)
@@ -85,8 +91,8 @@ function Channel({ channel }: { channel: 'email' | 'telegram' }) {
   }
 
   const guidance = email
-    ? t('Configure SMTP on the server to send email.', '请先在服务器上配置 SMTP。')
-    : t('Set TELEGRAM_BOT_TOKEN on the server to send messages.', '请先在服务器上配置 TELEGRAM_BOT_TOKEN。')
+    ? t('Set up the email server under Connections.', '请在“连接”中设置邮件服务器。')
+    : t('Add the bot token under Connections.', '请在“连接”中添加机器人令牌。')
 
   return (
     <Section
@@ -95,6 +101,7 @@ function Channel({ channel }: { channel: 'email' | 'telegram' }) {
       description={
         demo ? t('Unavailable in demo', '演示模式下不可用') : ready ? t('Configured', '已配置') : guidance
       }
+      action={!demo && !ready && openConnections ? <SetUp label={label} open={openConnections} /> : undefined}
     >
       <Form className="pref-form" onSubmit={save}>
         <Toggle
@@ -173,15 +180,25 @@ function Channel({ channel }: { channel: 'email' | 'telegram' }) {
   )
 }
 
-function ServerChannels() {
+function SetUp({ label, open }: { label: string; open: () => void }) {
+  const { t } = useApp()
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      aria-label={t('Set up', '设置') + ' · ' + label}
+      onClick={open}
+    >
+      {t('Set up', '设置')}
+    </Button>
+  )
+}
+
+function ServerChannels({ openConnections }: { openConnections?: () => void }) {
   const { t, configured, settings, demo } = useApp()
   const { busy, error, run } = useTask()
-  const requirements = {
-    webhook: 'WEBHOOK_URL',
-    discord: 'DISCORD_WEBHOOK_URL',
-    ntfy: 'NTFY_URL',
-    gotify: 'GOTIFY_URL + GOTIFY_TOKEN',
-  }
+  const unset = serverChannelIds.some((channel) => !configured[channel])
   return (
     <Section
       icon={Webhook}
@@ -190,9 +207,14 @@ function ServerChannels() {
         demo
           ? t('Unavailable in demo', '演示模式下不可用')
           : t(
-              'Set the destination on your server, then enable alerts here. Messages include plan names, amounts and billing dates.',
-              '请在服务器上设置目标，然后在这里启用提醒。消息包含套餐名称、金额和账单日期。',
+              'Set the destination under Connections, then enable alerts here. Messages include plan names, amounts and billing dates.',
+              '请在“连接”中设置目标，然后在这里启用提醒。消息包含套餐名称、金额和账单日期。',
             )
+      }
+      action={
+        !demo && unset && openConnections ? (
+          <SetUp label={t('Server channels', '服务器通知渠道')} open={openConnections} />
+        ) : undefined
       }
     >
       <div className="pref-grid">
@@ -204,7 +226,7 @@ function ServerChannels() {
               <Toggle
                 label={serverChannels[channel]}
                 value={settings[flag]}
-                description={ready ? t('Configured', '已配置') : requirements[channel]}
+                description={ready ? t('Configured', '已配置') : t('Not set up', '未设置')}
                 disabled={busy || demo || (!ready && !settings[flag])}
                 onChange={(value) =>
                   run('/settings', 'PUT', { [flag]: value }, t('Channel saved', '通知渠道已保存'))
@@ -234,7 +256,7 @@ interface CheckResult {
   skipped: number
   ids: number[]
 }
-type DeliveryProps = { showHistory: (ids: number[]) => void }
+type DeliveryProps = { showHistory: (ids: number[]) => void; openConnections?: () => void }
 
 function Schedule({ showHistory }: DeliveryProps) {
   const { settings, demo, configured, t, request, refresh } = useApp()
@@ -443,7 +465,7 @@ function Schedule({ showHistory }: DeliveryProps) {
   )
 }
 
-export function Delivery({ showHistory }: DeliveryProps) {
+export function Delivery({ showHistory, openConnections }: DeliveryProps) {
   const { demo, t } = useApp()
   return (
     <div className="stack">
@@ -454,10 +476,10 @@ export function Delivery({ showHistory }: DeliveryProps) {
         </div>
       )}
       <div className="pref-grid">
-        <Channel channel="email" />
-        <Channel channel="telegram" />
+        <Channel channel="email" openConnections={openConnections} />
+        <Channel channel="telegram" openConnections={openConnections} />
       </div>
-      <ServerChannels />
+      <ServerChannels openConnections={openConnections} />
       <Schedule showHistory={showHistory} />
     </div>
   )

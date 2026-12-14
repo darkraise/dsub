@@ -72,7 +72,7 @@ try {
   await click('Find recurring charges in a bank CSV')
   const requests = []
   page.on('request', (request) => {
-    if (request.method() === 'POST') requests.push(request)
+    if (request.method() !== 'GET') requests.push(request)
   })
   const csv = [
     'Charge,Book date,Store',
@@ -93,9 +93,17 @@ try {
   assert.equal(requests.length, 0, 'CSV preview must remain local')
   await click('Import (1)')
   await dialog.waitFor({ state: 'hidden' })
-  assert.equal(requests.length, 1)
-  assert.equal(requests[0].url(), origin + '/api/import')
-  assert.doesNotMatch(requests[0].postData(), /Weekly Club|Private Merchant|123456|private.csv/)
+  // The approved plan travels as a chunked upload, then the import refers to it.
+  assert.deepEqual(
+    requests.map((r) => r.method() + ' ' + new URL(r.url()).pathname.replace(/[\w-]{20,}$/, ':id')),
+    ['POST /api/uploads', 'PUT /api/uploads/:id', 'POST /api/import'],
+  )
+  for (const request of requests)
+    assert.doesNotMatch(
+      request.postDataBuffer()?.toString() ?? '',
+      /Weekly Club|Private Merchant|123456|private.csv/,
+    )
+  assert.match(requests[1].postDataBuffer().toString(), /Swimming/)
   const imported = (await state()).subscriptions.find((s) => s.name === 'Swimming')
   assert.equal(imported.intervalCount, 7)
   assert.equal(imported.intervalUnit, 'day')

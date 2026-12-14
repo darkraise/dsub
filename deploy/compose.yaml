@@ -12,7 +12,6 @@ services:
       HOST: 0.0.0.0
       PORT: '3001'
       DATABASE_PATH: /app/data/dsub.sqlite
-      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-true}
       TRUST_PROXY: ${TRUST_PROXY:-1}
     ports:
       # The proxy on this host connects here. Keep it on loopback so clients cannot bypass the proxy.

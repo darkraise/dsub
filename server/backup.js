@@ -3,7 +3,6 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import express from 'express'
 import { channels, defaults, settings, currencies } from './settings.js'
 import { check, choice, ClientError, date, identifier, transaction } from './util.js'
 
@@ -224,16 +223,16 @@ function restore(db, bytes, commit) {
   })
 }
 
-export function backupRoutes(app, db) {
+export function backupRoutes(app, db, files) {
   const secret = randomBytes(32)
-  function previewKey(req) {
+  function previewKey(req, bytes) {
     const revision = db
       .prepare('SELECT total_changes() AS revision, data_version FROM pragma_data_version')
       .get()
     return createHmac('sha256', secret)
       .update(req.sessionId)
       .update(JSON.stringify(revision))
-      .update(req.body)
+      .update(bytes)
       .digest('hex')
   }
   const owner = (req, res, next) => {
@@ -251,23 +250,23 @@ export function backupRoutes(app, db) {
       .type('application/vnd.sqlite3')
       .send(bytes)
   })
-  const upload = express.raw({ type: 'application/octet-stream', limit: maxBytes, inflate: false })
-  app.post('/api/restore/preview', owner, upload, (req, res) => {
-    const counts = restore(db, req.body, false)
-    res.json({ counts, preview: previewKey(req) })
+  // The backup arrives as a chunked upload. Preview keeps it so the restore needs no second upload.
+  app.post('/api/restore/preview', owner, (req, res) => {
+    const bytes = files.take(req, req.body.upload, 'restore', true)
+    const counts = restore(db, bytes, false)
+    res.json({ counts, preview: previewKey(req, bytes) })
   })
-  app.post('/api/restore', owner, upload, (req, res) => {
+  app.post('/api/restore', owner, (req, res) => {
+    check(req.get('X-Dsub-Confirm') === 'RESTORE', 'Confirm the restore first.', 400)
+    const bytes = files.take(req, req.body.upload, 'restore', true)
     check(
-      req.get('X-Dsub-Confirm') === 'RESTORE' && Buffer.isBuffer(req.body),
-      'Confirm the restore first.',
-      400,
-    )
-    check(
-      req.get('X-Dsub-Preview') === previewKey(req),
+      req.get('X-Dsub-Preview') === previewKey(req, bytes),
       'Workspace or backup changed. Preview again.',
       409,
       'BACKUP_CHANGED',
     )
-    res.json({ counts: restore(db, req.body, true) })
+    const counts = restore(db, bytes, true)
+    files.discard(req.body.upload)
+    res.json({ counts })
   })
 }

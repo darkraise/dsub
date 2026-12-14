@@ -6,9 +6,10 @@ import { useApp } from '../app'
 import { currencies } from '../types'
 import { Fault, Section, timestamp, Toggle } from './ui'
 import { useTask } from './useTask'
+import { RateProvider } from './Connections'
 
 export function Currency() {
-  const { t, settings, demo } = useApp()
+  const { t, settings, demo, member } = useApp()
   const { language, currency, rates, ratesUpdatedAt } = settings
   const [editing, setEditing] = useState(false)
   const { busy, error, run, setError } = useTask()
@@ -170,6 +171,7 @@ export function Currency() {
           )}
         </Form>
       </Section>
+      {!demo && !member && <RateProvider />}
     </div>
   )
 }

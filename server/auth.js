@@ -45,17 +45,13 @@ export function authentication(app, db, sampleDb, env) {
     register(env.ADMIN_USERNAME || 'admin', hash)
   }
 
-  const cookieOptions = {
-    httpOnly: true,
-    sameSite: 'strict',
-    path: '/',
-    secure: env.SESSION_COOKIE_SECURE === 'true',
-  }
+  // Secure follows the request: HTTPS directly, or X-Forwarded-Proto from a trusted proxy.
+  const cookieOptions = (req) => ({ httpOnly: true, sameSite: 'strict', path: '/', secure: req.secure })
   function issueSession(req, res, memberId = null) {
     const token = randomBytes(32).toString('hex')
     db.prepare('DELETE FROM sessions WHERE id = ? OR expires <= ?').run(req.sessionId, Date.now())
     db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').run(digest(token), Date.now() + lifetime, memberId)
-    res.cookie('dsub', token, { ...cookieOptions, maxAge: lifetime })
+    res.cookie('dsub', token, { ...cookieOptions(req), maxAge: lifetime })
     res.json({
       setup: false,
       ...(memberId
@@ -119,7 +115,7 @@ export function authentication(app, db, sampleDb, env) {
   })
   app.post('/api/logout', (req, res) => {
     db.prepare('DELETE FROM sessions WHERE id = ?').run(req.sessionId)
-    res.clearCookie('dsub', cookieOptions)
+    res.clearCookie('dsub', cookieOptions(req))
     res.json({ setup: req.session.setup, username: null })
   })
 

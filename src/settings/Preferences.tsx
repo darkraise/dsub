@@ -1,4 +1,5 @@
 import { Form } from '../ui'
+import { Uploads } from './Uploads'
 import { useState, type FormEvent } from 'react'
 import {
   Button,
@@ -197,7 +198,7 @@ export function Security() {
 }
 
 export function Data() {
-  const { t, member } = useApp()
+  const { t, member, demo } = useApp()
   const [confirm, setConfirm] = useState(false)
   const [phrase, setPhrase] = useState('')
   const { run, busy, error, setError } = useTask()
@@ -220,6 +221,7 @@ export function Data() {
       {!member && (
         <>
           <Backup />
+          {!demo && <Uploads />}
           <Section
             icon={Database}
             title={t('Reset data', '重置数据')}

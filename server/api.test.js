@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import { once } from 'node:events'
-import { mkdtempSync, unlinkSync, rmdirSync } from 'node:fs'
+import { mkdtempSync, unlinkSync, rmdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import assert from 'node:assert/strict'
@@ -63,10 +63,7 @@ async function serve(t, env = {}, services = {}) {
 test('shutdown waits for both scheduled and edit notifications to finish logging', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'dsub-shutdown-'))
   const path = join(dir, 'ledger.sqlite')
-  t.after(() => {
-    unlinkSync(path)
-    rmdirSync(dir)
-  })
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
   const gate = Promise.withResolvers()
   const started = Promise.withResolvers()
   let calls = 0

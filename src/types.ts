@@ -71,6 +71,7 @@ export interface Settings {
   checkTime: string
   timezone: string
   notificationLanguage: 'en' | 'zh-CN' | 'vi'
+  uploadChunkMiB: number
 }
 export interface Notice {
   id: number

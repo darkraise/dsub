@@ -9,6 +9,8 @@ import { openDatabase, read, state, write } from './database.js'
 import { ledgerRoutes } from './ledger.js'
 import { calendarRoutes, calendarFeed } from './calendar.js'
 import { backupRoutes } from './backup.js'
+import { integrations } from './integrations.js'
+import { uploads } from './uploads.js'
 import { configured, scheduler } from './notifications.js'
 import { sample } from './sample.js'
 import { settings } from './settings.js'
@@ -16,9 +18,9 @@ import { telegramRoutes } from './telegram.js'
 import { check, ClientError, clock } from './util.js'
 
 export function createApp(env = process.env, services) {
-  const db = openDatabase(env.DATABASE_PATH || 'data/dsub.sqlite', env)
+  const db = openDatabase(env.DATABASE_PATH || 'data/dsub.sqlite')
   let demo
-  const sampleDb = () => (demo ??= openDatabase(':memory:', {}, sample(clock().today)))
+  const sampleDb = () => (demo ??= openDatabase(':memory:', sample(clock().today)))
   const app = express()
   app.disable('x-powered-by')
   // Behind a reverse proxy, client addresses (used by the login limit) come from X-Forwarded-For.
@@ -43,13 +45,16 @@ export function createApp(env = process.env, services) {
   })
   calendarFeed(app, db)
   const owner = authentication(app, db, sampleDb, env)
-  telegramRoutes(app, env)
-  const jobs = scheduler(db, env, services)
+  // Delivery and rate settings saved under Settings. Only infrastructure stays in the environment.
+  const config = integrations(app, db, env)
+  const files = uploads(app, db)
+  telegramRoutes(app, config)
+  const jobs = scheduler(db, config, services)
   calendarRoutes(app)
-  backupRoutes(app, db)
+  backupRoutes(app, db, files)
   app.get('/api/state', (req, res) => {
-    const config = configured(req.db === db ? env : {})
-    const result = req.query.view === 'overview' ? overview(req.db, config, req.query) : state(req.db, config)
+    const ready = configured(req.db === db ? config : {})
+    const result = req.query.view === 'overview' ? overview(req.db, ready, req.query) : state(req.db, ready)
     if (req.session.member && !result.unchanged) {
       result.notifications = []
       result.settings = visibleSettings(req.session, result.settings)
@@ -62,9 +67,13 @@ export function createApp(env = process.env, services) {
     write(db, 'settings', updated)
     res.json(visibleSettings(session, updated))
   })
-  ledgerRoutes(app, (workspace, type, sub) => {
-    jobs.onEvent(workspace, type, sub).catch(() => console.error('Could not record notification.'))
-  })
+  ledgerRoutes(
+    app,
+    (workspace, type, sub) => {
+      jobs.onEvent(workspace, type, sub).catch(() => console.error('Could not record notification.'))
+    },
+    files,
+  )
   jobs.routes(app)
   app.use('/api', (req, res) => res.status(404).json({ error: 'API endpoint not found.' }))
 
@@ -81,7 +90,13 @@ export function createApp(env = process.env, services) {
     if (err instanceof ClientError) return res.status(err.status).json({ error: err.message, code: err.code })
     if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON body.' })
     if (err.type === 'entity.too.large')
-      return res.status(413).json({ error: 'Maximum upload size is 5 MB.' })
+      return res
+        .status(413)
+        .json(
+          req.path.startsWith('/api/uploads/')
+            ? { error: 'The chunk exceeds the upload chunk size.', code: 'CHUNK_TOO_LARGE' }
+            : { error: 'Maximum upload size is 5 MB.' },
+        )
     if (err.errcode === 787) {
       return res.status(409).json({
         error:

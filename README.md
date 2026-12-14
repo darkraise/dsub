@@ -35,7 +35,7 @@ Payments retain the category and method recorded at the time of entry. On first 
 
 dsub records renewals locally. It never charges a payment method or contacts the service to change your plan. While running, the server checks for due dates every minute. Automatic plans catch up any missed cycles. An unpaid manual plan is marked cancelled after its due date. **Renew now** logs a payment and advances the billing cycle.
 
-Use **Notifications** to choose channels, recipients, language, time zone, check time, advance notice, and daily repetition. Reminders, expirations, renewal confirmations, failures and edits have individual switches. **Check now** sends due reminders and shows sent, failed and skipped counts. History links each retry to its original attempt. Clearing visible history preserves the record of delivered reminders so the next check skips repeats. Demo mode disables external delivery. Keeping the server running is necessary for scheduled work.
+Set up each delivery channel under **Notifications → Connections**. Use **Notifications** to choose channels, recipients, language, time zone, check time, advance notice, and daily repetition. Reminders, expirations, renewal confirmations, failures and edits have individual switches. **Check now** sends due reminders and shows sent, failed and skipped counts. History links each retry to its original attempt. Clearing visible history preserves the record of delivered reminders so the next check skips repeats. Demo mode disables external delivery. Keeping the server running is necessary for scheduled work.
 
 Choose a reminder lead time per service to override the shared default. A positive cancellation notice adds a separate deadline alert that many days before billing. Enable renewal reminders to send these alerts. History includes the delivery success percentage and retry links.
 
@@ -49,20 +49,22 @@ Read-only API keys expire after 90 days and are displayed once. Send the key as 
 
 ## Configuration
 
-All environment variables are optional for local use. Copy `.env.example` to `.env` to customize them. Restart the server after changing it.
+The environment holds only infrastructure and the optional owner bootstrap. All environment variables are optional for local use. Copy `.env.example` to `.env` to customize them, then restart the server.
 
 | Setting | Purpose |
 | --- | --- |
 | `HOST`, `PORT`, `DATABASE_PATH` | Default to `127.0.0.1`, `3001`, and `data/dsub.sqlite`. |
+| `TRUST_PROXY` | Behind a reverse proxy, the number of proxy hops, or trusted addresses such as `loopback`. The login rate limit then applies to each client address from `X-Forwarded-For`, and session cookies are marked `Secure` when the proxy reports HTTPS. Unset, all proxied clients share one limit. |
 | `ADMIN_USERNAME`, `ADMIN_PASSWORD` or `ADMIN_PASSWORD_HASH` | Provision an initial owner on an empty installation. A bcrypt hash takes precedence. With Docker Compose, wrap the hash in single quotes, because Compose expands `$` in `.env`. Setting these later does not reset the password. |
-| `SESSION_COOKIE_SECURE` | Set to `true` behind HTTPS. Preserve the original Host header when proxying. |
-| `TRUST_PROXY` | Behind a reverse proxy, the number of proxy hops, or trusted addresses such as `loopback`. The login rate limit then applies to each client address from `X-Forwarded-For`. Unset, all proxied clients share one limit. |
-| `BASE_CURRENCY` | Initial display currency. Choose USD, EUR, GBP, CAD, AUD, JPY, CNY, TRY, HKD or VND. |
-| `TIANAPI_KEY` | Use TianAPI in place of the default [ExchangeRate-API](https://www.exchangerate-api.com/) provider. |
-| `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_SECURE`, `EMAIL_FROM`, `EMAIL_USER`, `EMAIL_PASSWORD` | SMTP sending configuration. Use port 587 with STARTTLS or 465 with `EMAIL_SECURE=true` for implicit TLS. |
-| `TELEGRAM_BOT_TOKEN` | Bot token for Telegram. Start a chat with the bot and enter the chat ID under Notifications. Bot and chat checks are separate from sending a test message. |
-| `WEBHOOK_URL`, `DISCORD_WEBHOOK_URL` | Optional HTTP JSON and Discord webhook destinations. |
-| `NTFY_URL`, `NTFY_TOKEN`, `GOTIFY_URL`, `GOTIFY_TOKEN` | Optional ntfy topic URL and token, or Gotify base URL and application token. Enable each channel under Notifications. |
+| `DSUB_SECRET_KEY` | At least 16 characters. Encrypts the connection settings saved in the database. Without it, dsub generates `secret.key` beside the database. Changing the key makes saved passwords and tokens unreadable until they are entered again. |
+
+Everything else is set by the owner in the app:
+
+- **Notifications → Connections**: the SMTP server, Telegram bot token, webhook and Discord URLs, ntfy topic and token, and Gotify server and token. Passwords, tokens and private URLs are write-only. They are encrypted at rest, never sent back to the browser, and excluded from the in-app snapshot.
+- **Settings → Currency**: the display currency and an optional TianAPI key, which replaces the default [ExchangeRate-API](https://www.exchangerate-api.com/) provider.
+- **Settings → Data**: the upload chunk size (default 8 MiB). Backups and imports are sent in chunks of this size. Keep it below the request body limit of your reverse proxy.
+
+When you upgrade from a version configured through the environment, dsub copies `EMAIL_*`, `TELEGRAM_BOT_TOKEN`, `WEBHOOK_URL`, `DISCORD_WEBHOOK_URL`, `NTFY_*`, `GOTIFY_*` and `TIANAPI_KEY` into the connection settings on its first start, then logs that they can be removed. Later starts ignore them. `BASE_CURRENCY` and `SESSION_COOKIE_SECURE` are no longer read.
 
 Set the initial owner before allowing other people to access the server. Anyone who can reach an unconfigured installation can create the owner. The default binding is local. The app stores one owner and uses HTTP-only session cookies. Keep the database and environment file private.
 
@@ -70,11 +72,11 @@ Rates start with offline estimates. Daily refresh is enabled by default in the o
 
 ## Data transfer and backups
 
-Use **Import** on Subscriptions for a CSV template, validation, preview, and duplicate handling. CSV and JSON files support up to 1,000 subscriptions, 50,000 generated payments and 5 MB per batch. Map missing categories and methods to existing choices or create them during import. Both a JSON array and the reference application's `subscriptions` and `state.subscriptions` wrappers are accepted.
+Use **Import** on Subscriptions for a CSV template, validation, preview, and duplicate handling. CSV and JSON files support up to 1,000 subscriptions, 50,000 generated payments and 5 MB per batch. Imports and restores are uploaded in chunks, so each request stays under the configured chunk size. Map missing categories and methods to existing choices or create them during import. Both a JSON array and the reference application's `subscriptions` and `state.subscriptions` wrappers are accepted.
 
 **Import → Find recurring charges in a bank CSV** processes the CSV in your browser. Choose the date, description and amount columns, then review suggested plans. Only selected plans are sent to dsub after approval. Matching depends on a repeated merchant and amount at regular intervals, so variable or irregular charges may be missed. Check the suggested next date, especially with old statements. Imported plans use manual renewal.
 
-Subscription exports contain the service definitions. Payment CSV export is separate. For a workspace backup, the owner can download an unencrypted SQLite snapshot in **Settings → Data**. Protect this file. Restore accepts dsub snapshots from the same format up to 128 MiB. Preview the counts and type `RESTORE` to replace workspace records and notification recipients. Existing logins, members and API keys stay in place. The calendar feed is revoked. Review existing access before restoring private records. To preserve the entire installation including accounts, stop the server and back up the complete data directory including any SQLite sidecar files.
+Subscription exports contain the service definitions. Payment CSV export is separate. For a workspace backup, the owner can download an unencrypted SQLite snapshot in **Settings → Data**. Protect this file. Restore accepts dsub snapshots from the same format up to 128 MiB. The file is uploaded once. Preview the counts and type `RESTORE` to replace workspace records and notification recipients. Existing logins, members and API keys stay in place. The calendar feed is revoked. Review existing access before restoring private records. To preserve the entire installation including accounts, stop the server and back up the complete data directory including any SQLite sidecar files.
 
 **Reset data** clears subscriptions, price history, payments, notification history and the calendar link. Preferences, accounts, API keys, categories, payment methods, budgets and exchange rates are retained.
 

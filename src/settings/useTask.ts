@@ -3,10 +3,10 @@ import { useApp } from '../app'
 import { ApiError } from '../workspace'
 
 const chineseErrors: Record<string, string> = {
-  CHANNEL_UNCONFIGURED: '请先在服务器上配置此通知渠道。',
+  CHANNEL_UNCONFIGURED: '请先在“连接”中设置此通知渠道。',
   RECIPIENT_REQUIRED: '请先保存收件人信息。',
   DELIVERY_PENDING: '请等待发送完成后再清空历史。',
-  DELIVERY_FAILED: '发送失败，请检查收件人和服务器配置。',
+  DELIVERY_FAILED: '发送失败，请检查收件人和连接设置。',
   DELIVERY_NOT_FOUND: '找不到该通知。',
   DELIVERY_SENT: '该通知已发送或正在发送。',
   DELIVERY_RETRIED: '该通知已重试。',

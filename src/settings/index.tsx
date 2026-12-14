@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useApp } from '../app'
 import { Currency } from './Currency'
 import { Sharing } from '../Sharing'
+import { Connections } from './Connections'
 import { Delivery } from './Delivery'
 import { History } from './History'
 import { Library } from './Library'
@@ -68,16 +69,19 @@ export function SettingsPage() {
 }
 
 export function Notifications() {
-  const { t } = useApp()
+  const { t, demo } = useApp()
   const [active, setActive] = useState('reminders')
   const [ids, setIds] = useState<number[] | null>(null)
-  function showHistory(selected: number[]) {
-    setIds(selected)
-    setActive('history')
+  function show(tab: string) {
+    setActive(tab)
     window.scrollTo(0, 0)
     requestAnimationFrame(() =>
       document.querySelector<HTMLElement>('.pref-tabs [aria-selected="true"]')?.focus(),
     )
+  }
+  function showHistory(selected: number[]) {
+    setIds(selected)
+    show('history')
   }
   return (
     <div className="preferences">
@@ -91,7 +95,23 @@ export function Notifications() {
           setIds(null)
         }}
         sections={[
-          ['reminders', t('Reminders', '提醒'), <Delivery showHistory={showHistory} />],
+          [
+            'reminders',
+            t('Reminders', '提醒'),
+            <Delivery
+              showHistory={showHistory}
+              openConnections={demo ? undefined : () => show('connections')}
+            />,
+          ],
+          ...(!demo
+            ? [
+                ['connections', t('Connections', '连接'), <Connections />] as [
+                  string,
+                  string,
+                  React.ReactNode,
+                ],
+              ]
+            : []),
           ['history', t('History', '历史记录'), <History ids={ids} showAll={() => setIds(null)} />],
         ]}
       />

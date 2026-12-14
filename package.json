@@ -11,7 +11,7 @@
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.js",
     "test": "node --test \"server/*.test.js\" \"tests/*.test.mjs\"",
-    "test:browser": "node tests/dashboard.mjs && node tests/subscriptions.mjs && node tests/settings.mjs && node tests/planner.mjs && node tests/roadmap-subscriptions.mjs && node tests/sharing.mjs",
+    "test:browser": "node tests/dashboard.mjs && node tests/subscriptions.mjs && node tests/settings.mjs && node tests/planner.mjs && node tests/roadmap-subscriptions.mjs && node tests/sharing.mjs && node tests/connections.mjs",
     "verify": "npm test && npm run build && npm run test:browser",
     "check": "tsc --noEmit"
   },

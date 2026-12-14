@@ -100,6 +100,15 @@
 .pref-tip {
   flex-wrap: wrap;
 }
+.pref-tip > svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: 3px;
+}
+.pref-tip > svg + span {
+  flex: 1 1 0;
+  min-width: 0;
+}
 .pref-header,
 .pref-tip {
   gap: 14px;

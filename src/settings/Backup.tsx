@@ -3,10 +3,13 @@ import { Button, Input, Label, FileUpload, FileUploadHiddenInput, FileUploadTrig
 import { Archive, Download, Upload } from 'lucide-react'
 import { useApp } from '../app'
 import { Form } from '../ui'
+import { upload, uploadError, UploadStatus, type UploadProgress } from '../upload'
+import { ApiError, request } from '../workspace'
 import { DemoPrompt, Fault, Section } from './ui'
 
 type Preview = {
   file: File
+  upload: string
   preview: string
   counts: { subscriptions: number; payments: number; notifications: number }
 }
@@ -17,6 +20,7 @@ export function Backup() {
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<UploadProgress>()
 
   async function perform(task: () => Promise<void>) {
     if (busy) return
@@ -32,6 +36,7 @@ export function Backup() {
       )
     } finally {
       setBusy(false)
+      setProgress(undefined)
     }
   }
   async function download() {
@@ -43,42 +48,58 @@ export function Backup() {
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 60000)
   }
-  async function upload(file: File, preview?: string) {
-    if (file.size > 128 * 1024 * 1024)
-      throw new Error(t('The backup exceeds 128 MiB.', '备份文件超过 128 MiB。'))
-    const response = await fetch(preview ? '/api/restore' : '/api/restore/preview', {
-      method: 'POST',
-      body: file,
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        ...(preview ? { 'X-Dsub-Confirm': confirm, 'X-Dsub-Preview': preview } : {}),
-      },
-    })
-    if (!response.ok) {
-      if (response.status === 409) {
-        cancel()
-        throw new Error(
-          t('Your workspace changed. Choose the backup again.', '工作区已更改，请重新选择备份。'),
-        )
-      }
-      if (response.status === 400)
-        throw new Error(
-          t(
-            'Choose a valid SQLite backup from this version of dsub.',
-            '请选择此版本 dsub 生成的有效 SQLite 备份。',
-          ),
-        )
-      throw new Error(
-        t(
-          'Could not restore the backup. Check your connection and sign-in.',
-          '无法恢复备份，请检查网络连接和登录状态。',
-        ),
+  function failure(error: unknown) {
+    const known = uploadError(error, t)
+    if (known) return new Error(known)
+    const status = error instanceof ApiError ? error.status : 0
+    if (status === 409 || status === 410) {
+      cancel()
+      return new Error(
+        t('Your workspace changed. Choose the backup again.', '工作区已更改，请重新选择备份。'),
       )
     }
-    if (preview) window.location.reload()
-    else setPending({ ...(await response.json()), file })
+    if (status === 400)
+      return new Error(
+        t(
+          'Choose a valid SQLite backup from this version of dsub.',
+          '请选择此版本 dsub 生成的有效 SQLite 备份。',
+        ),
+      )
+    return new Error(
+      t(
+        'Could not restore the backup. Check your connection and sign-in.',
+        '无法恢复备份，请检查网络连接和登录状态。',
+      ),
+    )
+  }
+  // The file is uploaded once; the preview and the restore refer to the same upload.
+  async function previewFile(file: File) {
+    if (file.size > 128 * 1024 * 1024)
+      throw new Error(t('The backup exceeds 128 MiB.', '备份文件超过 128 MiB。'))
+    try {
+      const id = await upload(file, 'restore', setProgress)
+      const result = await request<Omit<Preview, 'file' | 'upload'>>('/restore/preview', 'POST', {
+        upload: id,
+      })
+      setPending({ ...result, file, upload: id })
+    } catch (error) {
+      throw failure(error)
+    }
+  }
+  async function restore({ upload: id, preview }: Preview) {
+    const response = await fetch('/api/restore', {
+      method: 'POST',
+      body: JSON.stringify({ upload: id }),
+      headers: { 'Content-Type': 'application/json', 'X-Dsub-Confirm': confirm, 'X-Dsub-Preview': preview },
+    })
+    if (!response.ok) {
+      const json = await response.json().catch(() => null)
+      throw failure(new ApiError(json?.error || '', response.status, json?.code))
+    }
+    window.location.reload()
   }
   function cancel() {
+    if (pending) void fetch('/api/uploads/' + pending.upload, { method: 'DELETE' }).catch(() => {})
     setConfirm('')
     setError('')
     setPending(undefined)
@@ -103,7 +124,7 @@ export function Backup() {
           className="pref-password"
           onSubmit={(event) => {
             event.preventDefault()
-            if (confirm === 'RESTORE') void perform(() => upload(pending.file, pending.preview))
+            if (confirm === 'RESTORE') void perform(() => restore(pending))
           }}
         >
           <div className="pref-tip" role="status">
@@ -153,7 +174,7 @@ export function Backup() {
             disabled={busy}
             accept={['.db', '.sqlite', '.sqlite3']}
             multiple={false}
-            onFileAccept={({ files }) => void perform(() => upload(files[0]))}
+            onFileAccept={({ files }) => void perform(() => previewFile(files[0]))}
             onFileReject={() =>
               setError(
                 t(
@@ -171,6 +192,7 @@ export function Backup() {
           </FileUpload>
         </div>
       )}
+      <UploadStatus progress={progress} t={t} />
       <Fault error={error} />
     </Section>
   )

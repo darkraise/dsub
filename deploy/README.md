@@ -13,15 +13,17 @@ This folder runs a published dsub image behind a reverse proxy that you operate.
 1. Copy `compose.yaml`, `.env.example` and `backup.sh` to a folder on the server, for example `/opt/dsub`.
 2. `cp .env.example .env && chmod 600 .env`. Set `DSUB_IMAGE` and `DSUB_VERSION`.
 3. Set the owner with `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH`. **Keep the hash in single quotes.** Compose expands `$` in `.env`. An unquoted hash is cut short, and dsub then stops at startup with `Invalid bcrypt hash.` Without an owner, the first visitor can create one.
-4. `docker compose up -d`, then `docker compose ps` until the service shows `healthy`.
-5. Point the proxy at `127.0.0.1:3001`, then open the site over HTTPS and sign in.
+4. Set `DSUB_SECRET_KEY` to a random value, for example from `openssl rand -base64 32`, and keep a copy outside the server. It encrypts the connection settings saved in the database. Without it, dsub generates `secret.key` in the data volume.
+5. `docker compose up -d`, then `docker compose ps` until the service shows `healthy`.
+6. Point the proxy at `127.0.0.1:3001`, then open the site over HTTPS and sign in.
+7. Set up delivery channels under **Notifications → Connections** and, if needed, a TianAPI key under **Settings → Currency**. If your proxy limits request bodies, set the upload chunk size below that limit under **Settings → Data**.
 
 ## Reverse proxy requirements
 
-- Terminate HTTPS. Session cookies are `Secure` by default (`SESSION_COOKIE_SECURE=true`). They are not sent over plain HTTP.
+- Terminate HTTPS and set `X-Forwarded-Proto`. With `TRUST_PROXY` set, dsub marks session cookies `Secure` when the proxy reports HTTPS.
 - Forward the original `Host` header. API requests whose `Origin` does not match `Host` are rejected with 403.
 - Set `X-Forwarded-For`. With `TRUST_PROXY=1`, dsub takes the client address from the last hop, and the login rate limit applies to each client. Only the proxy may reach the published port. Keep `BIND_ADDRESS=127.0.0.1` when the proxy runs on the same host. Use the number of proxies when several are chained. If `X-Forwarded-For` is ignored, all clients share one limit of 10 login attempts a minute.
-- Allow request bodies of up to 128 MiB on the restore routes, `/api/restore` and `/api/restore/preview`, or across the site.
+- Allow request bodies at least as large as the upload chunk size (8 MiB by default, set under **Settings → Data**). Backups of up to 128 MiB and imports are sent in chunks of that size, so no single request is larger.
 
 nginx example:
 
@@ -31,7 +33,7 @@ location / {
     proxy_set_header Host $http_host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
-    client_max_body_size 128m;
+    client_max_body_size 16m;
 }
 ```
 
@@ -39,7 +41,7 @@ Caddy and Traefik forward `Host` and `X-Forwarded-For` by default. If the proxy 
 
 ## Backups
 
-`./backup.sh` copies the whole installation online: workspace, accounts, sessions and API keys. The copy goes to `./backups`, is checked with `PRAGMA integrity_check`, and the newest 14 copies are kept. Schedule it from cron and copy `backups/` off the server. Backups are unencrypted and contain password hashes, so protect them like `.env`.
+`./backup.sh` copies the whole installation online: workspace, accounts, sessions, API keys and the encrypted connection settings. Restoring those settings needs the same `DSUB_SECRET_KEY`, or the `secret.key` file from the data volume. The copy goes to `./backups`, is checked with `PRAGMA integrity_check`, and the newest 14 copies are kept. Schedule it from cron and copy `backups/` off the server. Backups are unencrypted and contain password hashes, so protect them like `.env`.
 
 Restore a backup:
 

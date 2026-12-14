@@ -133,20 +133,20 @@ export function write(db, key, value) {
   db.prepare('INSERT OR REPLACE INTO metadata VALUES (?,?)').run(key, JSON.stringify(value))
 }
 
-export function openDatabase(path, env = {}, sample = null) {
+export function openDatabase(path, sample = null) {
   if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true })
   const db = new DatabaseSync(path)
   db.exec(schema)
   upgradeLedger(db)
   const saved = read(db, 'settings')
   if (saved) {
-    const baseline = defaults(env)
+    const baseline = defaults()
     if (Object.keys(baseline).some((key) => !Object.hasOwn(saved, key))) {
       write(db, 'settings', { ...baseline, ...saved })
     }
   } else {
     transaction(db, () => {
-      write(db, 'settings', defaults(env))
+      write(db, 'settings', defaults())
       if (sample) {
         for (const table of ['categories', 'methods', 'subscriptions', 'payments']) {
           for (const row of sample[table])

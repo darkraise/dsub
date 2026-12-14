@@ -4,7 +4,7 @@ import { check, ClientError, text } from './util.js'
 export function telegramRoutes(app, env, request = fetch) {
   app.use('/api/telegram', (req, _res, next) => {
     check(req.session?.username, 'Sign in to check Telegram.', 403)
-    check(env.TELEGRAM_BOT_TOKEN, 'Configure Telegram on the server first.', 409)
+    check(env.TELEGRAM_BOT_TOKEN, 'Set up the Telegram bot under Connections first.', 409)
     next()
   })
 

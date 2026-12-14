@@ -17,10 +17,10 @@ test('owner snapshots exclude credentials and require a successful, current prev
   })
   const origin = 'http://127.0.0.1:' + server.address().port + '/api/'
   let cookie = ''
-  async function api(path, body, expected = 200, headers = {}) {
+  async function call(path, method, body, headers = {}) {
     const binary = Buffer.isBuffer(body)
     const response = await fetch(origin + path, {
-      method: body === undefined ? 'GET' : 'POST',
+      method,
       headers: {
         cookie,
         'Content-Type': binary ? 'application/octet-stream' : 'application/json',
@@ -32,7 +32,29 @@ test('owner snapshots exclude credentials and require a successful, current prev
     const result = response.headers.get('content-type').includes('sqlite')
       ? Buffer.from(await response.arrayBuffer())
       : await response.json()
-    assert.equal(response.status, expected, path + ' ' + (result.error || ''))
+    return { status: response.status, result }
+  }
+  // A file is sent as a chunked upload, then the restore routes receive its ID.
+  async function api(path, body, expected = 200, headers = {}) {
+    if (Buffer.isBuffer(body)) {
+      const created = await call('uploads', 'POST', { kind: 'restore', size: body.length })
+      if (created.status !== 201) {
+        assert.equal(created.status, expected, 'uploads ' + (created.result.error || ''))
+        return created.result
+      }
+      const { id, chunkSize } = created.result
+      for (let offset = 0; offset < body.length; offset += chunkSize) {
+        const sent = await call(
+          'uploads/' + id + '?offset=' + offset,
+          'PUT',
+          body.subarray(offset, offset + chunkSize),
+        )
+        assert.equal(sent.status, 200, 'chunk ' + (sent.result.error || ''))
+      }
+      body = { upload: id }
+    }
+    const { status, result } = await call(path, body === undefined ? 'GET' : 'POST', body, headers)
+    assert.equal(status, expected, path + ' ' + (result.error || ''))
     return result
   }
   await api('backup', undefined, 403)
