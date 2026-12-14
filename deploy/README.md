@@ -4,9 +4,9 @@ This folder runs a published dsub image behind a reverse proxy that you operate.
 
 ## Publish an image
 
-1. In the GitHub repository settings, add the variable `DOCKERHUB_IMAGE` (for example `<namespace>/dsub`) and the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Create the token in Docker Hub with read and write access.
+1. In the GitHub repository settings, add the Actions secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Create the token in Docker Hub with read and write access. The image is always named `dsub`: `ghcr.io/<repository owner>/dsub` and `docker.io/<DOCKERHUB_USERNAME>/dsub`.
 2. Publish a GitHub release with a semantic version tag such as `v1.0.0`. The workflow runs the tests and the production build, then pushes `1.0.0`, `1.0`, `1` and, for stable releases, `latest`. Prereleases receive only the full version tag. A major-version tag is skipped for `0.x` releases.
-3. GHCR packages start private. Make the package public under the package settings, or run `docker login ghcr.io` on the server with a token that has `read:packages`.
+3. A new GHCR package starts private, and its visibility can only be changed on the package page. After the first release, open the package from the repository's **Packages** list, choose **Package settings → Change visibility → Public**. Otherwise, run `docker login ghcr.io` on the server with a token that has `read:packages`. Docker Hub creates the repository on the first push with your account's default visibility.
 
 ## First start
 

@@ -7,10 +7,10 @@ permissions:
   contents: read
   packages: write
 
-# Requires repository settings:
-#   variable DOCKERHUB_IMAGE    Docker Hub repository, for example <namespace>/dsub
-#   secret   DOCKERHUB_USERNAME Docker Hub account
-#   secret   DOCKERHUB_TOKEN    Docker Hub access token with read and write scope
+# Publishes ghcr.io/<repository owner>/dsub and docker.io/<DOCKERHUB_USERNAME>/dsub.
+# Requires repository secrets:
+#   DOCKERHUB_USERNAME  Docker Hub account
+#   DOCKERHUB_TOKEN     Docker Hub access token with read and write scope
 
 jobs:
   image:
@@ -18,11 +18,9 @@ jobs:
     steps:
       - name: Check Docker Hub settings
         env:
-          IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
           USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
-          [ -n "$IMAGE" ] || { echo "::error::Set the DOCKERHUB_IMAGE repository variable."; exit 1; }
           [ -n "$USERNAME" ] && [ -n "$TOKEN" ] || { echo "::error::Set DOCKERHUB_USERNAME and DOCKERHUB_TOKEN secrets."; exit 1; }
       - uses: actions/checkout@v4
         with:
@@ -40,8 +38,8 @@ jobs:
         id: metadata
         with:
           images: |
-            ghcr.io/${{ github.repository }}
-            docker.io/${{ vars.DOCKERHUB_IMAGE }}
+            ghcr.io/${{ github.repository_owner }}/dsub
+            docker.io/${{ secrets.DOCKERHUB_USERNAME }}/dsub
           flavor: latest=false
           tags: |
             type=semver,pattern={{version}}
