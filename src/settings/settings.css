@@ -166,13 +166,16 @@
   padding: 14px 18px;
   background: var(--soft);
 }
+/* Flex, not grid: the indicator is absolutely positioned and its static
+   position must start at the group's padding, which a grid container drops. */
 .preferences .pref-theme {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   width: 100%;
   height: auto;
 }
 .pref-theme .dr-segment-group-item {
+  flex: 1 1 0;
+  min-width: 0;
   flex-direction: column;
   height: auto;
   padding: 14px 4px;
@@ -223,8 +226,7 @@
 .dr-popover-content:has(.dr-time-column):not([style*='--popup-anchor-width']) {
   position: fixed !important;
 }
-.pref-field .dr-password-input-field,
-.pref-field .dr-number-input-field {
+.pref-field .dr-password-input-field {
   padding-inline-end: 42px;
 }
 .pref-rates {

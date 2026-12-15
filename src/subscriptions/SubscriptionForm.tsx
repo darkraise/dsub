@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Input, Textarea, Label } from 'darkraise-ui'
-import { Action, Choice, DateField, Form } from '../ui'
+import { Action, Choice, DateField, Form, SearchChoice } from '../ui'
 import { Check, Plus, X } from 'lucide-react'
 import { useApp } from '../app'
 import type { Option, Subscription } from '../types'
@@ -270,10 +270,11 @@ export function SubscriptionForm({
           {!s && (
             <div className="row sub-template">
               <ServiceIcon name={name || '?'} website={website} size={34} />
-              <Choice
+              <SearchChoice
                 label={t('Service template', '服务模板')}
                 value={serviceTemplates.find((p) => p.name === name)?.name ?? ''}
-                placeholder={t('Choose a template (optional)', '选择模板（可选）')}
+                placeholder={t('Search templates (optional)', '搜索模板（可选）')}
+                empty={t('No matching templates', '没有匹配的模板')}
                 options={serviceTemplates.map((p) => ({ label: p.name, value: p.name }))}
                 onChange={(choice) => {
                   const preset = serviceTemplates.find((p) => p.name === choice)

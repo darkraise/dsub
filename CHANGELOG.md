@@ -10,6 +10,12 @@ A release is created automatically when a commit on `master` sets a new `version
 
 - `edge` and `sha-<commit>` container images are published on every push to `master`.
 - A [user guide](docs/guide.md) with the detailed behaviour of each screen. The README is now a short overview.
+- The service template in **Add subscription** can be searched: type to narrow the list, then pick with the mouse or the arrow keys and Enter.
+
+### Fixed
+
+- The number fields in **Settings → Data** (chunk size) and **Notifications** (days in advance) drew a second, clipped border inside the field.
+- The highlight of the selected theme in **Settings → General** sat a few pixels to the left of its option.
 
 ## [1.1.0] - 2026-12-14
 

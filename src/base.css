@@ -260,6 +260,31 @@ textarea:focus-visible {
 .dr-input.dr-date-picker-input {
   padding-inline-end: 40px;
 }
+/* NumberInput draws its box on the control, so the field inside it must not
+   draw a second one. The control takes the same look as a plain .dr-input. */
+.dr-number-input-control {
+  height: auto;
+  min-height: 39px;
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line);
+  border-radius: 9px;
+}
+.dr-number-input-control .dr-input.dr-number-input-field {
+  min-height: 37px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+}
+.dr-number-input-control:has(.dr-number-input-field:focus-visible) {
+  outline: 2px solid var(--dsub-accent);
+  outline-offset: 2px;
+}
+.dr-number-input-trigger-group,
+.dr-number-input-trigger-group .dr-number-input-stepper-increment {
+  border-color: var(--line);
+}
 .dr-select-trigger.dsub-choice {
   min-width: 0;
   min-height: 39px;
@@ -278,7 +303,8 @@ textarea:focus-visible {
   text-overflow: ellipsis;
   text-align: start;
 }
-.dsub-options.dr-select-content {
+.dsub-options.dr-select-content,
+.dsub-options.dr-combobox-content {
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--line);
@@ -286,17 +312,39 @@ textarea:focus-visible {
   box-shadow: 0 8px 25px #10121c1a;
   max-width: min(90vw, 32rem);
 }
-.dsub-options .dr-select-item {
+.dsub-search-choice {
+  min-width: 0;
+}
+.dsub-search-choice .dr-combobox-control {
+  height: auto;
+}
+.dsub-search-choice .dr-combobox-input {
+  padding-inline-end: 40px;
+}
+/* The list is portalled beside any open dialog, so it must stack above it,
+   and it spans the field it belongs to. */
+.dsub-options.dr-combobox-content {
+  z-index: 60;
+  max-width: none;
+  width: var(--popup-anchor-width);
+}
+.dsub-options .dr-combobox-empty {
+  color: var(--dsub-muted);
+}
+.dsub-options .dr-select-item,
+.dsub-options .dr-combobox-item {
   overflow-wrap: anywhere;
   white-space: normal;
   min-height: 34px;
 }
 .dsub-options .dr-select-item[data-highlighted],
-.dsub-options .dr-select-item:hover {
+.dsub-options .dr-select-item:hover,
+.dsub-options .dr-combobox-item[data-highlighted='true'] {
   background: var(--hover);
   color: var(--text);
 }
-.dsub-options .dr-select-item[aria-selected='true'] {
+.dsub-options .dr-select-item[aria-selected='true'],
+.dsub-options .dr-combobox-item[aria-selected='true'] {
   background: var(--soft);
   color: var(--dsub-accent);
 }
