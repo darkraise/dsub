@@ -678,7 +678,7 @@
   font-weight: 600;
   color: var(--text);
 }
-.sub-template .dr-select-trigger {
+.sub-template .dsub-search-choice {
   flex: 1;
 }
 .sub-verification {

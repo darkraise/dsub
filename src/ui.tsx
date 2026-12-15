@@ -3,6 +3,15 @@ import { createPortal } from 'react-dom'
 import { translateVi } from './vi'
 import {
   Button,
+  Combobox,
+  ComboboxContent,
+  ComboboxControl,
+  ComboboxEmpty,
+  ComboboxInput,
+  ComboboxItem,
+  ComboboxItemText,
+  ComboboxList,
+  ComboboxTrigger,
   FieldError,
   Tooltip,
   TooltipTrigger,
@@ -19,7 +28,7 @@ import {
   DatePickerContent,
   DatePickerCalendar,
 } from 'darkraise-ui'
-import { CalendarDays } from 'lucide-react'
+import { CalendarDays, ChevronDown } from 'lucide-react'
 import { format, parseISO, isValid } from 'date-fns'
 import { useApp } from './app'
 
@@ -151,6 +160,82 @@ export function Choice({
         ))}
       </SelectContent>
     </Select>
+  )
+}
+
+type SearchChoiceProps = {
+  label: string
+  options: readonly { value: string; label: string }[]
+  value: string
+  placeholder?: string
+  empty: string
+  onChange: (value: string) => void
+  className?: string
+}
+// A Choice whose list narrows as you type. The text shows the chosen option
+// until it is edited, and returns to it when the list closes without a pick.
+export function SearchChoice({
+  label,
+  options,
+  value,
+  placeholder,
+  empty,
+  onChange,
+  className = '',
+}: SearchChoiceProps) {
+  const chosen = options.find((o) => o.value === value)?.label ?? ''
+  const [query, setQuery] = useState(chosen)
+  const [synced, setSynced] = useState(chosen)
+  const [open, setOpen] = useState(false)
+  if (synced !== chosen) {
+    setSynced(chosen)
+    setQuery(chosen)
+  }
+  const needle = query.trim().toLowerCase()
+  const items = (
+    needle && needle !== chosen.toLowerCase()
+      ? options.filter((o) => o.label.toLowerCase().includes(needle))
+      : options
+  ).map((o) => ({ value: o.value, label: o.label }))
+  return (
+    <Combobox
+      className={'dsub-search-choice ' + className}
+      items={items}
+      value={value || null}
+      inputValue={query}
+      open={open}
+      onInputValueChange={({ value: next }) => setQuery(next)}
+      onValueChange={({ value: [next] }) => next && onChange(next)}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next) setQuery(chosen)
+      }}
+    >
+      <ComboboxControl>
+        <ComboboxInput
+          aria-label={label}
+          aria-labelledby={undefined}
+          placeholder={placeholder}
+          onKeyDown={(e) => {
+            // A closed list must not let Enter submit the surrounding form.
+            if (e.key === 'Enter' && !open) e.preventDefault()
+          }}
+        />
+        <ComboboxTrigger aria-label={label}>
+          <ChevronDown size={16} />
+        </ComboboxTrigger>
+      </ComboboxControl>
+      <ComboboxContent className="dsub-options">
+        <ComboboxList aria-label={label} aria-labelledby={undefined}>
+          {items.map((item) => (
+            <ComboboxItem key={item.value} item={item}>
+              <ComboboxItemText>{item.label}</ComboboxItemText>
+            </ComboboxItem>
+          ))}
+        </ComboboxList>
+        <ComboboxEmpty>{empty}</ComboboxEmpty>
+      </ComboboxContent>
+    </Combobox>
   )
 }
 
