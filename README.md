@@ -71,4 +71,4 @@ Bug reports, translations and pull requests are welcome; please read [CONTRIBUTI
 
 ## License
 
-[MIT](LICENSE). Service logos come from [Simple Icons](https://simpleicons.org/) and belong to their owners. Interface components come from [darkraise-ui](https://www.npmjs.com/package/darkraise-ui).
+[MIT](LICENSE). Service logos come from [Simple Icons](https://simpleicons.org/) (CC0), [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT), [Custom Brand Icons](https://github.com/elax46/custom-brand-icons) (MIT), [SVG Logos](https://github.com/gilbarbara/logos) (CC0), [selfh.st icons](https://github.com/selfhst/icons) (CC BY 4.0), [Material Design Icons](https://pictogrammers.com/library/mdi/) (Apache 2.0) and the brands' own sites; each source is noted in `src/subscriptions/brands.ts`. All logos are trademarks of their owners and only identify the service. Interface components come from [darkraise-ui](https://www.npmjs.com/package/darkraise-ui).

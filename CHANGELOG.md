@@ -6,6 +6,18 @@ A release is created automatically when a commit on `master` sets a new `version
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
+### Added
+
+- About 250 more service templates, for 314 in all: streaming, music, games, news, AI tools (chat, coding, image, video, 3D such as Meshy and Tripo, voice and API credits), design, hosting, security, storage, learning, finance, delivery, dating and regional services from China and Vietnam. Logos missing from Simple Icons are bundled as single-colour marks, still offline.
+
+### Changed
+
+- Templates now use the default categories (Music, News, Games, Software, Education and so on), so picking Spotify, Steam or Figma also picks a matching category.
+- A service name matches a template on whole words: "Boxing club" no longer gets the Box logo, while "Spotify Family" still gets Spotify's.
+- Logos on a light brand colour are drawn dark so they stay readable.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
@@ -42,7 +54,8 @@ On first start, existing `EMAIL_*`, `TELEGRAM_BOT_TOKEN`, `WEBHOOK_URL`, `DISCOR
 
 First release of dsub, with container images for `linux/amd64` and `linux/arm64`. See [deploy/README.md](deploy/README.md) for running it with Docker Compose behind a reverse proxy.
 
-[Unreleased]: https://github.com/darkraise/dsub/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/darkraise/dsub/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/darkraise/dsub/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/darkraise/dsub/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/darkraise/dsub/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/darkraise/dsub/releases/tag/v1.0.0
