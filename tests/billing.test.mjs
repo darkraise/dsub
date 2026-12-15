@@ -20,6 +20,34 @@ test('Offline service templates resolve by service or site without remote reques
   assert.equal(discoverIcon('Unknown', 'https://invalid url'), undefined)
 })
 
+test('Service templates use default categories, unique names and drawable icons', () => {
+  const categories = ['Entertainment', 'Music', 'Software', 'Cloud storage', 'News', 'Games']
+  categories.push('Productivity', 'Education', 'Finance', 'Other')
+  assert.ok(serviceTemplates.length >= 300)
+  const names = new Set()
+  const domains = new Set()
+  for (const service of serviceTemplates) {
+    assert.ok(categories.includes(service.category), service.name + ': ' + service.category)
+    assert.ok(!names.has(service.name.toLowerCase()), 'duplicate name ' + service.name)
+    assert.ok(!domains.has(service.domain), 'duplicate domain ' + service.domain)
+    names.add(service.name.toLowerCase())
+    domains.add(service.domain)
+    assert.match(service.icon.hex, /^[0-9A-F]{6}$/i, service.name)
+    assert.match(service.icon.path, /^[Mm][\d.\s,-]/, service.name)
+    assert.ok([undefined, 'evenodd'].includes(service.icon.fillRule), service.name)
+  }
+})
+
+test('Short service names do not claim unrelated subscriptions', () => {
+  for (const name of ['Xero', 'Maxon', 'Heyday', 'Makeup kit', 'Fallout 76', 'RingCentral', 'Boxing club'])
+    assert.equal(discoverIcon(name), undefined, name)
+  assert.equal(discoverIcon('YouTube TV').title, 'YouTube TV')
+  assert.equal(discoverIcon('Meshy Pro').title, 'Meshy')
+  assert.equal(discoverIcon('Plan', 'https://www.tripo3d.ai/pricing').title, 'Tripo')
+  assert.equal(discoverIcon('Plan', 'https://platform.openai.com/settings').title, 'OpenAI')
+  assert.equal(discoverIcon('Plan', 'https://chatgpt.com').title, 'ChatGPT')
+})
+
 test('Custom schedules preserve anniversary anchors and inclusive period ends', () => {
   const fortnight = { intervalUnit: 'day', intervalCount: 14, billingCycle: 'monthly' }
   const months = { intervalUnit: 'month', intervalCount: 2, billingCycle: 'monthly' }

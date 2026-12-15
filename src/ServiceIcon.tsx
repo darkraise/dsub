@@ -1,5 +1,15 @@
 import { siNetflix, siSpotify, siNotion, siFigma } from 'simple-icons'
 import { discoverIcon } from './subscriptions/catalog'
+
+// Relative luminance of a brand colour; light brands get a dark glyph so it stays legible.
+function light(hex: string) {
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const v = parseInt(hex.slice(i, i + 2), 16) / 255
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45
+}
+
 export function ServiceIcon({ name, website, size = 38 }: { name: string; website?: string; size?: number }) {
   const icon = discoverIcon(name, website)
   const dark = icon === siNetflix || icon === siFigma
@@ -10,7 +20,12 @@ export function ServiceIcon({ name, website, size = 38 }: { name: string; websit
       : icon
         ? '#' + icon.hex
         : 'hsl(' + (((name.charCodeAt(0) || 0) * 29) % 360) + ' 48% 49%)'
-  const color = icon === siNetflix ? '#ff1525' : icon === siSpotify || icon === siNotion ? '#101014' : 'white'
+  const color =
+    icon === siNetflix
+      ? '#ff1525'
+      : icon === siSpotify || icon === siNotion || (icon && !dark && light(icon.hex))
+        ? '#101014'
+        : 'white'
   return (
     <span
       aria-hidden
@@ -41,7 +56,7 @@ export function ServiceIcon({ name, website, size = 38 }: { name: string; websit
           fill="currentColor"
         >
           {icon === siSpotify ? <circle cx="12" cy="12" r="11" /> : null}
-          <path fill={icon === siSpotify ? bg : color} d={icon.path} />
+          <path fill={icon === siSpotify ? bg : color} fillRule={icon.fillRule} d={icon.path} />
         </svg>
       )}
     </span>

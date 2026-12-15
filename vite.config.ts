@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => ({
               test: /node_modules[\\/](recharts|d3-|victory-vendor|@reduxjs|immer|react-redux|redux)/,
             },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // Logo paths change rarely; a chunk of their own stays cached across app releases.
+            { name: 'logos', test: /node_modules[\\/]simple-icons[\\/]|src[\\/]subscriptions[\\/](brands|catalog)\.ts/ },
           ],
         },
       },
