@@ -6,6 +6,8 @@ A release is created automatically when a commit on `master` sets a new `version
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
 ### Added
 
 - `edge` and `sha-<commit>` container images are published on every push to `master`.
@@ -40,6 +42,7 @@ On first start, existing `EMAIL_*`, `TELEGRAM_BOT_TOKEN`, `WEBHOOK_URL`, `DISCOR
 
 First release of dsub, with container images for `linux/amd64` and `linux/arm64`. See [deploy/README.md](deploy/README.md) for running it with Docker Compose behind a reverse proxy.
 
-[Unreleased]: https://github.com/darkraise/dsub/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/darkraise/dsub/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/darkraise/dsub/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/darkraise/dsub/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/darkraise/dsub/releases/tag/v1.0.0
